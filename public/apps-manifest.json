@@ -1,0 +1,89 @@
+{
+  "apps": [
+    {
+      "id": "abm",
+      "name": "Apple Business Manager",
+      "icon": "🏢",
+      "color": "#1D6FA4",
+      "description": "Hantera enheter i Apple Business Manager och Apple School Manager"
+    },
+    {
+      "id": "gsx",
+      "name": "Apple GSX Lookup",
+      "icon": "🍎",
+      "color": "#008A00",
+      "description": "Garantistatus och enhetsinformation via Apple GSX"
+    },
+    {
+      "id": "apple-pricelist",
+      "name": "Apple Prislista",
+      "icon": "💰",
+      "color": "#008A00",
+      "description": "Apple Sweden ALP prislista — Mac, iPhone, iPad och mer"
+    },
+    {
+      "id": "apple-sales",
+      "name": "Apple Sales Dashboard",
+      "icon": "📊",
+      "color": "#008A00",
+      "description": "Försäljningsdashboard för Apple – affär, skola och CRT-claims"
+    },
+    {
+      "id": "cert-notification",
+      "name": "Certifikat Notifieringar",
+      "icon": "🔐",
+      "color": "#008A00",
+      "description": "Övervaka och notifiera om certifikat som håller på att löpa ut via Microsoft Graph"
+    },
+    {
+      "id": "cisco-news",
+      "name": "Cisco Nyheter",
+      "icon": "📡",
+      "color": "#049FD9",
+      "description": "Senaste nyheterna från Cisco Newsroom – press releases, bloggar och produktnyheter"
+    },
+    {
+      "id": "graph-user-export",
+      "name": "Graph User Export",
+      "icon": "📊",
+      "color": "#5C2D91",
+      "description": "Exportera användare, möten och chattar från Microsoft Graph"
+    },
+    {
+      "id": "intune",
+      "name": "Microsoft Intune",
+      "icon": "🪟",
+      "color": "#0078D4",
+      "description": "Hantera iOS, macOS och Windows-enheter via Microsoft Intune och Autopilot"
+    },
+    {
+      "id": "skolutrullning",
+      "name": "Skolutrullning",
+      "icon": "🏫",
+      "color": "#1D6FA4",
+      "description": "Projektöversikt för skolutrullningar – status, leveranser, ansvariga och progress per kund"
+    },
+    {
+      "id": "azure-app-secret",
+      "name": "Verifiera Azure App Secret",
+      "icon": "🔑",
+      "color": "#0078D4",
+      "description": "Kontrollera giltighetstiden för en Azure AD client secret"
+    },
+    {
+      "id": "go-it-loop",
+      "name": "GoIT Loop",
+      "icon": "♻️",
+      "color": "#1D6FA4",
+      "description": "Analysera återtagna enheter – gradering, tillverkare och återlämningsstatistik"
+    },
+    {
+      "id": "admin",
+      "name": "Inställningar",
+      "icon": "⚙️",
+      "color": "#737D85",
+      "description": "Konfigurera API-nycklar och integrationer för ABM, Intune och Graph"
+    }
+  ],
+  "builtAt": "2026-03-12T07:51:41.353Z"
+}

@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Credentials & config (never commit secrets)
+config/*.json
+!config/*.example.json
+config/graph-state.js
+.env
+
+# Build output
+dist/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# pkg binaries
+*.exe
+*.pkg
+
+# Excel, CSV and other sensitive data files
+*.xlsx
+*.xls
+*.csv
+
+# Large data files (upload manually)
+apple-sales/AppData/
+ShareofwalletApp/data/
+ShareofwalletApp/public/data/
+GoITLoop/*.pptx

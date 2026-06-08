@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atea Microapps</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --atea-green:      #008A00;
+      --atea-green-lite: #7BC87A;
+      --atea-gray:       #737D85;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --atea-border:     #DDE1E0;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         white;
+    }
+
+    /* ── DARK MODE ── */
+    [data-theme="dark"] {
+      --atea-bg:     #111318;
+      --atea-border: #2A2D38;
+      --text:        #E2E4E2;
+      --text-muted:  #8B929A;
+      --card-bg:     #1C1F28;
+    }
+    [data-theme="dark"] body    { background: #111318; }
+    [data-theme="dark"] header  { background: #0D0F14; }
+    [data-theme="dark"] .app-card { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .app-card:hover { border-color: var(--atea-green); background: #22252F; }
+    [data-theme="dark"] .app-name   { color: #E2E4E2; }
+    [data-theme="dark"] .app-desc   { color: #8B929A; }
+    [data-theme="dark"] .section-title { color: #8B929A; }
+    [data-theme="dark"] .app-icon-wrap { opacity: 0.9; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--atea-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--atea-dark);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.15);
+    }
+    .header-left { display: flex; align-items: center; gap: 0; flex: 1; }
+    .atea-logo { display: flex; align-items: center; text-decoration: none; }
+    .atea-logo img { height: 28px; }
+    .header-divider { width: 1px; height: 22px; background: rgba(255,255,255,0.15); margin: 0 16px; }
+    .header-subtitle {
+      font-size: 0.82rem; font-weight: 500; color: rgba(255,255,255,0.7);
+      letter-spacing: 0.01em; display: flex; align-items: center;
+    }
+
+    /* ── Main ── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .hero-title {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .hero-sub {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .app-card {
+      background: var(--card-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 12px;
+      padding: 24px;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+      cursor: pointer;
+    }
+    .app-card:hover {
+      border-color: var(--atea-green);
+      box-shadow: 0 4px 16px rgba(0,138,0,0.12);
+      transform: translateY(-2px);
+    }
+    .app-card-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .app-icon-wrap {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .app-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .app-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .app-arrow {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--atea-green);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .app-card:hover .app-arrow { opacity: 1; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-muted);
+    }
+    .empty-state-icon { font-size: 3rem; margin-bottom: 16px; }
+    .empty-state-text { font-size: 0.92rem; line-height: 1.6; }
+
+    /* Theme & lang controls */
+    .header-controls {
+      display: flex; align-items: center; gap: 6px; margin-left: auto;
+    }
+    .ctrl-btn {
+      background: none; border: none; cursor: pointer; padding: 6px 8px;
+      border-radius: 6px; font-size: 1rem; color: rgba(255,255,255,0.7);
+      transition: all 0.15s; line-height: 1;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,0.08); }
+    .lang-group {
+      display: flex; align-items: center;
+      background: rgba(255,255,255,0.08);
+      border-radius: 6px; overflow: hidden;
+    }
+    .lang-btn {
+      border: none; cursor: pointer; padding: 5px 10px;
+      font-size: 0.75rem; font-weight: 600;
+      background: transparent; color: rgba(255,255,255,0.6);
+      transition: all 0.15s;
+    }
+    .lang-btn.active { background: rgba(255,255,255,0.18); color: white; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/">
+      <img src="/atea.png" alt="Atea" />
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-subtitle">Microapps</span>
+  </div>
+  <div class="header-controls">
+    <button class="ctrl-btn" onclick="window.toggleTheme && window.toggleTheme()" title="Växla tema" id="themeToggleBtn">🌙</button>
+    <div class="lang-group">
+      <button class="lang-btn" onclick="window.applyLang && window.applyLang('sv')" id="langBtnSv">SV</button>
+      <button class="lang-btn" onclick="window.applyLang && window.applyLang('en')" id="langBtnEn">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="hero-title">Atea Microapps</div>
+    <div class="hero-sub" id="heroSub">Välj ett verktyg för att komma igång</div>
+  </div>
+
+  <div class="section-title" id="sectionApps">TILLGÄNGLIGA APPAR</div>
+  <div class="app-grid" id="appGrid">
+    <div class="empty-state">
+      <div class="empty-state-icon">⏳</div>
+      <div class="empty-state-text">Laddar appar...</div>
+    </div>
+  </div>
+</main>
+
+<script>
+(async () => {
+  let manifest = { apps: [] };
+  try {
+    const r = await fetch('/apps-manifest.json');
+    if (r.ok) manifest = await r.json();
+  } catch {}
+
+  const grid = document.getElementById('appGrid');
+  const apps = manifest.apps || [];
+
+  if (!apps.length) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">📦</div>
+        <div class="empty-state-text">Inga appar är aktiverade.<br>Kör build-scriptet och välj vilka appar som ska vara med.</div>
+      </div>`;
+    return;
+  }
+
+  // Always show admin last
+  const ordered = [...apps.filter(a => a.id !== 'admin'), ...apps.filter(a => a.id === 'admin')];
+
+  grid.innerHTML = ordered.map(app => {
+    const iconBg = app.color ? `${app.color}22` : '#f0f0f0';
+    return `
+      <a class="app-card" href="/app/${app.id}/">
+        <div class="app-card-top">
+          <div class="app-icon-wrap" style="background:${iconBg}">
+            <span style="font-size:1.5rem">${app.icon || '📦'}</span>
+          </div>
+          <div class="app-name">${app.name}</div>
+        </div>
+        <div class="app-desc">${app.description || ''}</div>
+        <div class="app-arrow">
+          Öppna
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </div>
+      </a>`;
+  }).join('');
+})();
+</script>
+
+<script src="/shared.js"></script>
+</body>
+</html>

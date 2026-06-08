@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instruktioner – Apple GSX Lookup – Atea</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --atea-green: #008A00; --atea-green-lite: #7BC87A;
+      --atea-gray: #737D85;  --atea-dark: #1E2832;
+      --atea-bg: #F4F5F4;    --atea-border: #DDE1E0;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--atea-bg); color: var(--atea-dark); min-height: 100vh; }
+
+    header {
+      background: var(--atea-dark); color: white;
+      padding: 0 32px; display: flex; align-items: center; justify-content: space-between;
+      height: 60px; box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .atea-logo { display: flex; align-items: center; text-decoration: none; }
+    .atea-logo img { height: 28px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+    .header-subtitle { font-size: 0.85rem; color: rgba(255,255,255,0.55); }
+    .header-nav { display: flex; gap: 4px; }
+    .nav-link { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.82rem; font-weight: 500; padding: 6px 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px; transition: all 0.15s; }
+    .nav-link:hover { background: rgba(255,255,255,0.08); color: white; }
+    .nav-link.active { background: rgba(123,200,122,0.15); color: var(--atea-green-lite); }
+
+    .page { max-width: 820px; margin: 40px auto; padding: 0 24px 60px; }
+
+    .hero {
+      background: linear-gradient(135deg, var(--atea-dark) 0%, #1a3828 100%);
+      border-radius: 14px; padding: 36px 40px; color: white; margin-bottom: 32px;
+    }
+    .hero-eyebrow { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--atea-green-lite); margin-bottom: 10px; }
+    .hero h1 { font-size: 1.8rem; font-weight: 800; line-height: 1.2; }
+    .hero p { margin-top: 10px; font-size: 0.92rem; color: rgba(255,255,255,0.65); line-height: 1.6; max-width: 560px; }
+
+    .section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--atea-gray); margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--atea-border); }
+
+    .card { background: white; border-radius: 10px; border: 1px solid var(--atea-border); overflow: hidden; margin-bottom: 16px; }
+    .card-body { padding: 20px 22px; }
+
+    .steps { counter-reset: step; display: flex; flex-direction: column; gap: 0; }
+    .step {
+      display: flex; align-items: flex-start; gap: 16px;
+      padding: 16px 20px; border-bottom: 1px solid var(--atea-border);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      counter-increment: step;
+      width: 28px; height: 28px; background: var(--atea-green); color: white;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+    .step-content h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+    .step-content p { font-size: 0.83rem; color: #4B5563; line-height: 1.55; }
+
+    .tip-box {
+      background: #F0F9F0; border: 1px solid #BBE5BB; border-radius: 8px;
+      padding: 13px 16px; font-size: 0.83rem; color: #1a4a1a; line-height: 1.55;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .tip-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .info-card {
+      background: white; border: 1px solid var(--atea-border); border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .info-card-icon { font-size: 1.4rem; margin-bottom: 8px; }
+    .info-card h3 { font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
+    .info-card p { font-size: 0.8rem; color: #4B5563; line-height: 1.5; }
+
+    .platform-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .platform-table th { background: #F7F8F7; padding: 8px 14px; text-align: left; font-weight: 600; color: var(--atea-gray); border-bottom: 2px solid var(--atea-border); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .platform-table td { padding: 9px 14px; border-bottom: 1px solid #F0F2F0; }
+    .platform-table tr:last-child td { border-bottom: none; }
+    .platform-table code { background: #F0F2F0; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem; font-family: 'SF Mono','Fira Code',monospace; }
+
+    .endpoint-box {
+      background: var(--atea-dark); border-radius: 8px; padding: 14px 18px;
+      font-family: 'SF Mono','Fira Code',monospace; font-size: 0.83rem; color: #a8d5a8;
+    }
+    .endpoint-method { color: var(--atea-green-lite); font-weight: 700; margin-right: 10px; }
+    .endpoint-path { color: white; }
+    .endpoint-params { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .endpoint-param { margin-bottom: 5px; }
+    .endpoint-param-name { color: #FFD700; }
+    .endpoint-param-type { color: #a8d5a8; font-size: 0.75rem; }
+    .endpoint-param-desc { color: rgba(255,255,255,0.55); font-size: 0.75rem; margin-left: 8px; }
+
+    .warranty-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .wl-item { display: flex; align-items: center; gap: 7px; background: #F7F8F7; border-radius: 7px; padding: 7px 12px; font-size: 0.8rem; }
+    .wl-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+    a.cta-link {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--atea-green); color: white; text-decoration: none;
+      padding: 9px 18px; border-radius: 7px; font-size: 0.85rem; font-weight: 600;
+      transition: background 0.15s;
+    }
+    a.cta-link:hover { background: #006E00; }
+
+    @media (max-width: 600px) { .info-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/">
+      <img src="/atea.png" alt="Atea" />
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-subtitle">Apple GSX Lookup</span>
+  </div>
+  <nav class="header-nav">
+    <a class="nav-link" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Apple GSX
+    </a>
+    <a class="nav-link" href="/abm.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      ABM/ASM
+    </a>
+    <a class="nav-link" href="/intune.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      Intune
+    </a>
+    <a class="nav-link" href="/api-docs" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      API Docs
+    </a>
+    <a class="nav-link active" href="/readme.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Instruktioner
+    </a>
+    <a class="nav-link" href="/admin.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      Admin
+    </a>
+  </nav>
+</header>
+
+<div class="page">
+
+  <div class="hero">
+    <div class="hero-eyebrow">🍎 Apple GSX Lookup</div>
+    <h1>Instruktioner &amp; dokumentation</h1>
+    <p>Internt verktyg för att hämta garantistatus, täckning och enhetsinformation från Apple GSX via serienummer. Byggt och driftat av Atea IT.</p>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="section">
+    <div class="section-title">Funktioner</div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-icon">📋</div>
+        <h3>Bulk-sökning</h3>
+        <p>Klistra in ett eller hundratals serienummer på en gång. Appen hämtar varje enhet sekventiellt med realtids-progressindikator.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🔍</div>
+        <h3>Detaljvy</h3>
+        <p>Klicka på valfri rad för att se en detaljerad presentation av enheten med garantistatus, täckning och enhetsinformation.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">📊</div>
+        <h3>Excel-export</h3>
+        <p>Exportera alla resultat till en Excel-fil med ett klick. Kolumner anpassas automatiskt efter API-svaret.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">🔌</div>
+        <h3>REST API &amp; Swagger</h3>
+        <p>Inbyggt REST API med Swagger UI. Perfekt för att scriptta batch-jobb eller integrera med andra system.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- USAGE -->
+  <div class="section">
+    <div class="section-title">Använda appen</div>
+    <div class="card">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num"></div>
+          <div class="step-content">
+            <h3>Starta appen</h3>
+            <p>Kör den nedladdade binären för din plattform. Webbläsaren öppnas automatiskt. Inga installationer krävs.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div class="step-content">
+            <h3>Klistra in serienummer</h3>
+            <p>Skriv eller klistra in Apple-serienummer i textrutan — ett per rad, eller separerade med komma/semikolon. Dubbletter filtreras automatiskt.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div class="step-content">
+            <h3>Klicka "Hämta information"</h3>
+            <p>Appen hämtar varje enhet ett i taget och visar resultaten löpande i tabellen. Statusfältet visar hur många som lyckades respektive misslyckades.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div class="step-content">
+            <h3>Klicka på en rad för detaljvy</h3>
+            <p>Öppnar en modal med produktbild, garantistatus med färgindikator, täckningsöversikt och enhetsinformation. Stäng med Esc eller klick utanför.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div class="step-content">
+            <h3>Exportera till Excel (valfritt)</h3>
+            <p>Klicka "Exportera Excel" för att ladda ner resultaten. Filen döps automatiskt med dagens datum, t.ex. <code>atea-gsx-2024-03-09.xlsx</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-box">
+      <span class="tip-icon">💡</span>
+      <span>Tips: Du kan klistra in serienummer direkt från ett Excel-ark — markera kolumnen, kopiera och klistra in i textrutan.</span>
+    </div>
+  </div>
+
+  <!-- WARRANTY STATUSES -->
+  <div class="section">
+    <div class="section-title">Garantistatuskoder</div>
+    <div class="card">
+      <div class="card-body">
+        <p style="font-size:0.83rem;color:#4B5563;margin-bottom:12px">Vanliga statuskoder från Apple GSX:</p>
+        <div class="warranty-legend">
+          <div class="wl-item"><div class="wl-dot" style="background:#008A00"></div><strong>AC+</strong> — AppleCare+, aktiv</div>
+          <div class="wl-item"><div class="wl-dot" style="background:#008A00"></div><strong>W</strong> — Inom begränsad garanti</div>
+          <div class="wl-item"><div class="wl-dot" style="background:#D97706"></div><strong>E</strong> — Garanti utgången, ev. täckt</div>
+          <div class="wl-item"><div class="wl-dot" style="background:#DC2626"></div><strong>OO</strong> — Out Of Warranty, ingen täckning</div>
+          <div class="wl-item"><div class="wl-dot" style="background:#DC2626"></div><strong>OOW</strong> — Out Of Warranty</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API -->
+  <div class="section">
+    <div class="section-title">API &amp; scripting</div>
+    <div class="card">
+      <div class="card-body">
+        <p style="font-size:0.83rem;color:#4B5563;margin-bottom:14px">Appen exponerar ett lokalt REST API som kan nås via curl, Postman, PowerShell eller valfritt skriptspråk.</p>
+        <div class="endpoint-box">
+          <span class="endpoint-method">GET</span><span class="endpoint-path">http://localhost:3002/api/gsx</span>
+          <div class="endpoint-params">
+            <div class="endpoint-param">
+              <span class="endpoint-param-name">?deviceid=</span><span class="endpoint-param-type">string</span><span class="endpoint-param-desc">Apple-serienummer (obligatoriskt)</span>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:0.83rem;color:#4B5563;margin:14px 0 8px">Exempel med curl:</p>
+        <div class="endpoint-box" style="color:rgba(255,255,255,0.8)">curl "http://localhost:3002/api/gsx?deviceid=C02XG2JHJGH5"</div>
+        <p style="font-size:0.83rem;color:#4B5563;margin:14px 0 8px">Exempel med PowerShell:</p>
+        <div class="endpoint-box" style="color:rgba(255,255,255,0.8)">Invoke-RestMethod "http://localhost:3002/api/gsx?deviceid=C02XG2JHJGH5"</div>
+        <div style="margin-top:16px">
+          <a class="cta-link" href="/api-docs" target="_blank">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Öppna Swagger UI
+          </a>
+          &nbsp;
+          <a class="cta-link" style="background:#1D6FA4" href="/api/openapi.json" target="_blank">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Ladda ner OpenAPI JSON
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="tip-box">
+      <span class="tip-icon">📦</span>
+      <span>OpenAPI JSON-filen kan importeras direkt i Postman (File → Import) eller Insomnia för att få en komplett API-klient med alla endpoints, parametrar och exempelsvar.</span>
+    </div>
+  </div>
+
+  <!-- PLATFORMS -->
+  <div class="section">
+    <div class="section-title">Plattformar &amp; distribution</div>
+    <div class="card">
+      <table class="platform-table">
+        <thead>
+          <tr><th>Fil</th><th>Plattform</th><th>Instruktion</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>apple-gsx-lookup-macos-arm64</code></td>
+            <td>Mac – Apple Silicon (M1/M2/M3/M4)</td>
+            <td>Högerklicka → Öppna (första gången)</td>
+          </tr>
+          <tr>
+            <td><code>apple-gsx-lookup-macos-x64</code></td>
+            <td>Mac – Intel</td>
+            <td>Högerklicka → Öppna (första gången)</td>
+          </tr>
+          <tr>
+            <td><code>apple-gsx-lookup-win-x64.exe</code></td>
+            <td>Windows 64-bit</td>
+            <td>Dubbelklicka, godkänn SmartScreen</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tip-box" style="margin-top:12px">
+      <span class="tip-icon">🔒</span>
+      <span><strong>Mac Gatekeeper:</strong> Eftersom binären inte är signerad med Apple Developer-certifikat behöver du högerklicka → Öppna första gången. Därefter startar den normalt med dubbelklick.</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

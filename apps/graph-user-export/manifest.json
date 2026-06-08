@@ -1,0 +1,11 @@
+{
+  "id": "graph-user-export",
+  "name": "Graph User Export",
+  "icon": "📊",
+  "color": "#5C2D91",
+  "description": "Exportera användare, möten och chattar från Microsoft Graph",
+  "navLabel": "Graph Export",
+  "requiresBuild": true,
+  "buildDir": "graph-user-export",
+  "requires": ["graphToken"]
+}

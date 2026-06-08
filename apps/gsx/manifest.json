@@ -1,0 +1,9 @@
+{
+  "id": "gsx",
+  "name": "Apple GSX Lookup",
+  "icon": "🍎",
+  "color": "#008A00",
+  "description": "Garantistatus och enhetsinformation via Apple GSX",
+  "navLabel": "GSX Lookup",
+  "optionalRequires": ["graphToken"]
+}

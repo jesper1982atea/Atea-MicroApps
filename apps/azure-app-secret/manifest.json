@@ -1,0 +1,8 @@
+{
+  "id": "azure-app-secret",
+  "name": "Verifiera Azure App Secret",
+  "icon": "🔑",
+  "color": "#0078D4",
+  "description": "Kontrollera giltighetstiden för en Azure AD client secret",
+  "navLabel": "Azure Secret"
+}

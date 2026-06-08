@@ -1,0 +1,9 @@
+{
+  "id": "apple-pricelist",
+  "name": "Apple Prislista",
+  "icon": "💰",
+  "color": "#008A00",
+  "description": "Apple Sweden ALP prislista — Mac, iPhone, iPad och mer",
+  "navLabel": "Prislista",
+  "optionalRequires": ["graphToken"]
+}

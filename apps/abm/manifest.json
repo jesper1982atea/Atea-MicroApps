@@ -1,0 +1,9 @@
+{
+  "id": "abm",
+  "name": "Apple Business Manager",
+  "icon": "🏢",
+  "color": "#1D6FA4",
+  "description": "Hantera enheter i Apple Business Manager och Apple School Manager",
+  "navLabel": "ABM / ASM",
+  "requires": ["abmCredentials"]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "admin",
+  "name": "Inställningar",
+  "icon": "⚙️",
+  "color": "#737D85",
+  "description": "Konfigurera API-nycklar och integrationer för ABM, Intune och Graph",
+  "navLabel": "Inställningar",
+  "alwaysIncluded": true
+}

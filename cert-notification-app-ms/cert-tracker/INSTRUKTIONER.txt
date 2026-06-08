@@ -1,0 +1,103 @@
+# Certifikat Hantering - Instruktioner
+
+## Snabbstart
+
+1. **Öppna `standalone.html` direkt i din webbläsare**
+   - Dubbelklicka på filen
+   - Eller högerklicka → Öppna med → Välj din webbläsare
+
+2. **Ladda upp Excel-filen**
+   - Klicka på "Ladda upp Excel-fil"
+   - Välj din certifikat Excel-fil (t.ex. "Cert januari 2026 (1).xls")
+
+3. **Färdigt!** Du ser nu alla svenska certifikat och kan:
+   - Se statistik
+   - Gruppera per certifikattyp
+   - Expandera för att se detaljer
+   - Skicka påminnelser via email
+
+## Funktioner
+
+### ✅ Automatisk filtrering
+- Visar endast svenska certifikat (atea.se / ateaonmicrosoft.com)
+
+### 📊 Statistik
+- Totalt antal certifikat
+- Antal som löper ut inom 3 månader
+- Antal giltiga certifikat
+
+### 📋 Gruppering
+- Klicka på en certifikattyp för att expandera
+- Se alla personer med det certifikatet
+- Certifikat som löper ut snart visas först (röd markering)
+
+### 📧 Skicka påminnelser via email
+
+#### Steg 1: Hämta Access Token
+1. Gå till [Microsoft Graph Explorer](https://developer.microsoft.com/en-us/graph/graph-explorer)
+2. Logga in med ditt Microsoft-konto
+3. Klicka på "Modify permissions"
+4. Godkänn permission: `Mail.Send`
+5. Testa endpoint: `POST /me/sendMail`
+6. Kopiera **Access Token** (klicka på "Access Token" fliken)
+
+#### Steg 2: Konfigurera i appen
+1. Kryssa i "Testläge" (rekommenderas för första försöket)
+2. Ange test-email (standard: emil.abrink@atea.se)
+3. Klistra in Access Token
+4. Redigera mail-mall om önskat
+   - Använd: `{name}`, `{cert}`, `{date}`, `{days}`
+5. Klicka "Skicka mail"
+
+#### Testläge
+- **På**: Alla mail skickas till test-emailen
+- **Av**: Mail skickas till varje persons CorpEmail
+- I testläge märks mailet med `[TEST]` och visar originaladress
+
+## Excel-filformat
+
+Appen förväntar följande kolumner:
+- `IndividualFirstName` - Förnamn
+- `IndividualLastName` - Efternamn
+- `CorpEmail` - Email (måste innehålla atea.se eller ateaonmicrosoft.com)
+- `ExpirationDate` - Utgångsdatum för certifikat
+- `TrainingTitle` - Certifikatets namn
+
+## Teknisk information
+
+### Filer som ingår
+- `standalone.html` - Allt-i-ett HTML-fil (öppna denna!)
+- `README.md` - Denna fil
+- `serve.sh` / `serve.bat` - (Valfritt) Om du vill köra med lokal server istället
+
+### Inget internet krävs*
+Appen fungerar offline förutom:
+- Laddar React och XLSX från CDN vid första start (cacheas sen)
+- Skicka mail kräver internet (Microsoft Graph API)
+
+### Säkerhet
+- Access Token lagras aldrig
+- All Excel-data stannar i din webbläsare
+- Inget skickas till några servrar (förutom email via MS Graph)
+
+## Felsökning
+
+**Problem: "Inga certifikat hittades"**
+- Kontrollera att Excel-filen har rätt kolumner
+- Verifiera att email-adresserna innehåller atea.se eller ateaonmicrosoft.com
+
+**Problem: "Fel vid skicka mail"**
+- Kontrollera att Access Token är korrekt
+- Token går ut efter 1 timme - hämta ny från Graph Explorer
+- Verifiera att du har `Mail.Send` permission
+
+**Problem: Filen öppnas inte**
+- Pröva en annan webbläsare (Chrome, Edge, Firefox)
+- Högerklicka → Öppna med → Välj webbläsare
+
+## Support
+
+För frågor eller problem, kontakta utvecklaren.
+
+Version: 1.0
+Datum: 2026-01-30

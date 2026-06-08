@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoIT Loop – Atea</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --loop-blue:       #1D6FA4;
+      --loop-blue-lite:  #6EB3D8;
+      --atea-green:      #008A00;
+      --atea-gray:       #737D85;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --atea-border:     #DDE1E0;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         white;
+      --grade-a:         #00A851;
+      --grade-b:         #1D6FA4;
+      --grade-c:         #F59E0B;
+      --grade-d:         #EF4444;
+    }
+    [data-theme="dark"] {
+      --atea-bg:     #111318;
+      --atea-border: #2A2D38;
+      --text:        #E2E4E2;
+      --text-muted:  #8B929A;
+      --card-bg:     #1C1F28;
+    }
+    [data-theme="dark"] body        { background: #111318; }
+    [data-theme="dark"] .card       { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] header      { background: #0D0F14; }
+    [data-theme="dark"] .sidebar    { background: #141720; border-color: #2A2D38; }
+    [data-theme="dark"] .file-row:hover  { background: #1e2130; }
+    [data-theme="dark"] .file-row.active { background: rgba(29,111,164,0.12); border-left-color: var(--loop-blue); }
+    [data-theme="dark"] table thead tr  { background: #1a1d26; }
+    [data-theme="dark"] table thead th  { background: #1a1d26; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr  { border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr:hover { background: #1e2130; }
+    [data-theme="dark"] td               { color: #E2E4E2; }
+    [data-theme="dark"] .stat-card       { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .tab-btn         { color: #8B929A; }
+    [data-theme="dark"] .tab-btn.active  { color: var(--loop-blue-lite); border-bottom-color: var(--loop-blue-lite); }
+    [data-theme="dark"] .section-label   { color: #8B929A; border-color: #2A2D38; }
+    [data-theme="dark"] select, [data-theme="dark"] input { background: #1a1d26; border-color: #2A2D38; color: #E2E4E2; }
+    [data-theme="dark"] .bar-track       { background: #2A2D38; }
+    [data-theme="dark"] .notice-bar      { background: #1a2038; border-color: #2a3a58; color: #93b4e0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--atea-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--atea-dark);
+      color: white;
+      padding: 0 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-left { display: flex; align-items: center; gap: 18px; }
+    .atea-logo   { display: flex; align-items: center; text-decoration: none; }
+    .atea-logo img { height: 26px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 26px; background: rgba(255,255,255,0.15); }
+    .header-title { font-size: 0.88rem; font-weight: 600; color: rgba(255,255,255,0.85); display: flex; align-items: center; gap: 7px; }
+    .header-title .badge { font-size: 0.7rem; background: rgba(29,111,164,0.4); color: #6EB3D8; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+    .header-nav { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; flex-wrap: wrap; }
+    .nav-link {
+      color: rgba(255,255,255,0.7); text-decoration: none;
+      font-size: 0.82rem; font-weight: 500;
+      padding: 6px 12px; border-radius: 6px;
+      display: flex; align-items: center; gap: 6px;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .nav-link:hover  { background: rgba(255,255,255,0.08); color: white; }
+    .nav-link.active { background: rgba(29,111,164,0.18); color: var(--loop-blue-lite); }
+    .app-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--card-bg);
+      border-right: 1px solid var(--atea-border);
+      overflow-y: auto;
+      display: flex; flex-direction: column;
+    }
+    .section-label {
+      padding: 14px 16px 6px;
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted);
+      border-top: 1px solid var(--atea-border);
+    }
+    .section-label:first-of-type { border-top: none; padding-top: 16px; }
+
+    .file-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 16px; cursor: pointer;
+      transition: background 0.12s;
+      border-left: 3px solid transparent;
+    }
+    .file-row:hover { background: var(--atea-bg); }
+    .file-row.active { background: rgba(29,111,164,0.06); border-left-color: var(--loop-blue); }
+    .file-row .file-icon { font-size: 1rem; flex-shrink: 0; }
+    .file-row .file-name { font-size: 0.82rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Filter controls */
+    .filter-group { padding: 8px 14px; }
+    .filter-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    select, input[type="date"] {
+      width: 100%; padding: 6px 8px;
+      border: 1px solid var(--atea-border); border-radius: 6px;
+      font-size: 0.8rem; color: var(--text); background: var(--card-bg);
+      outline: none; transition: border-color 0.15s;
+    }
+    select:focus, input[type="date"]:focus { border-color: var(--loop-blue); }
+    .filter-reset {
+      margin: 8px 14px 14px;
+      width: calc(100% - 28px); padding: 7px;
+      background: none; border: 1px solid var(--atea-border);
+      border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; transition: all 0.15s;
+    }
+    .filter-reset:hover { border-color: var(--loop-blue); color: var(--loop-blue); }
+
+    /* ── MAIN ── */
+    .main-content { padding: 26px 30px; overflow: auto; }
+
+    .notice-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: #eff6ff; border: 1px solid #93c5fd;
+      border-radius: 8px; padding: 12px 16px;
+      font-size: 0.82rem; color: #1e40af; margin-bottom: 20px;
+    }
+
+    /* ── STAT CARDS ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .stat-card {
+      background: var(--card-bg); border: 1px solid var(--atea-border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .stat-card.accent-blue  { border-top: 3px solid var(--loop-blue); }
+    .stat-card.accent-green { border-top: 3px solid var(--grade-a); }
+    .stat-card.accent-amber { border-top: 3px solid var(--grade-c); }
+    .stat-card.accent-red   { border-top: 3px solid var(--grade-d); }
+    .stat-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 5px; }
+    .stat-value { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
+    .stat-value.blue  { color: var(--loop-blue); }
+    .stat-value.green { color: var(--grade-a); }
+    .stat-value.amber { color: var(--grade-c); }
+    .stat-value.red   { color: var(--grade-d); }
+    .stat-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card-bg); border: 1px solid var(--atea-border);
+      border-radius: 12px; padding: 22px 24px; margin-bottom: 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.95rem; font-weight: 700; margin-bottom: 16px;
+    }
+    .card-title-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--loop-blue); flex-shrink: 0; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; border-bottom: 1px solid var(--atea-border); margin-bottom: 20px; }
+    .tab-btn {
+      padding: 9px 16px; font-size: 0.84rem; font-weight: 600;
+      border: none; border-bottom: 2px solid transparent;
+      background: none; cursor: pointer; color: var(--text-muted);
+      transition: all 0.15s; margin-bottom: -1px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--loop-blue); border-bottom-color: var(--loop-blue); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ── CHARTS ── */
+    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .chart-row.single { grid-template-columns: 1fr; }
+    .chart-wrap { position: relative; height: 320px; }
+    .chart-wrap.tall  { height: 420px; }
+    .chart-wrap.short { height: 240px; }
+
+    /* ── GRADE REASON TABS ── */
+    .grade-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .grade-pill {
+      padding: 4px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 700;
+      border: 2px solid transparent; cursor: pointer; transition: all 0.15s;
+    }
+    .grade-pill[data-grade="A"] { border-color: var(--grade-a); color: var(--grade-a); }
+    .grade-pill[data-grade="A"].active { background: var(--grade-a); color: white; }
+    .grade-pill[data-grade="B"] { border-color: var(--grade-b); color: var(--grade-b); }
+    .grade-pill[data-grade="B"].active { background: var(--grade-b); color: white; }
+    .grade-pill[data-grade="C"] { border-color: var(--grade-c); color: var(--grade-c); }
+    .grade-pill[data-grade="C"].active { background: var(--grade-c); color: white; }
+    .grade-pill[data-grade="D"] { border-color: var(--grade-d); color: var(--grade-d); }
+    .grade-pill[data-grade="D"].active { background: var(--grade-d); color: white; }
+
+    /* ── BAR ROWS (simple inline bars) ── */
+    .bar-list { display: flex; flex-direction: column; gap: 8px; }
+    .bar-item { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; }
+    .bar-item-name { flex: 0 0 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .bar-item-name.wide { flex: 0 0 260px; }
+    .bar-track { flex: 1; height: 8px; background: var(--atea-bg); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+    .bar-count { flex: 0 0 50px; text-align: right; color: var(--text-muted); font-size: 0.75rem; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--atea-border); border-radius: 8px; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.8rem; }
+    thead tr { background: var(--atea-bg); }
+    thead th {
+      padding: 9px 12px; text-align: left;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted);
+      border-bottom: 1px solid var(--atea-border);
+      white-space: nowrap; position: sticky; top: 0; background: inherit;
+    }
+    tbody tr { border-bottom: 1px solid var(--atea-border); transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--atea-bg); }
+    td { padding: 7px 12px; color: var(--text); }
+
+    /* ── GRADE BADGE ── */
+    .grade-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%;
+      font-size: 0.75rem; font-weight: 800; color: white;
+    }
+    .grade-badge.A { background: var(--grade-a); }
+    .grade-badge.B { background: var(--grade-b); }
+    .grade-badge.C { background: var(--grade-c); }
+    .grade-badge.D { background: var(--grade-d); }
+
+    /* ── PPT WIZARD MODAL ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--card-bg); border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      width: 480px; max-width: calc(100vw - 32px);
+      overflow: hidden;
+    }
+    .modal-header {
+      background: var(--atea-dark); padding: 18px 22px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-size: 1rem; font-weight: 700; color: white; display: flex; align-items: center; gap: 8px; }
+    .modal-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+    .modal-close:hover { background: rgba(255,255,255,0.1); color: white; }
+    .modal-body { padding: 24px 22px; }
+    .wizard-steps { display: flex; gap: 0; margin-bottom: 24px; }
+    .wizard-step {
+      flex: 1; text-align: center; padding: 8px 4px;
+      font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+      border-bottom: 3px solid var(--atea-border); transition: all 0.2s;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .wizard-step.active   { color: var(--loop-blue); border-color: var(--loop-blue); }
+    .wizard-step.done     { color: #00A851; border-color: #00A851; }
+    .wizard-step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--atea-border); color: var(--text-muted);
+      font-size: 0.72rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .wizard-step.active .wizard-step-num { background: var(--loop-blue); color: white; }
+    .wizard-step.done   .wizard-step-num { background: #00A851; color: white; }
+
+    .wizard-option {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-radius: 8px; cursor: pointer;
+      border: 2px solid var(--atea-border); margin-bottom: 8px;
+      transition: all 0.15s; background: var(--card-bg);
+    }
+    .wizard-option:hover { border-color: var(--loop-blue); background: rgba(29,111,164,0.04); }
+    .wizard-option.selected { border-color: var(--loop-blue); background: rgba(29,111,164,0.08); }
+    [data-theme="dark"] .wizard-option.selected { background: rgba(29,111,164,0.15); }
+    .wizard-option-name { font-size: 0.88rem; font-weight: 600; }
+    .wizard-option-count { font-size: 0.78rem; color: var(--text-muted); background: var(--atea-bg); padding: 2px 8px; border-radius: 10px; }
+    .wizard-option.selected .wizard-option-count { background: rgba(29,111,164,0.15); color: var(--loop-blue); }
+    .wizard-options-list { max-height: 260px; overflow-y: auto; padding-right: 2px; }
+
+    .wizard-summary {
+      background: var(--atea-bg); border-radius: 10px;
+      padding: 16px; margin-bottom: 16px;
+      border: 1px solid var(--atea-border);
+    }
+    .wizard-summary-row { display: flex; justify-content: space-between; font-size: 0.83rem; margin-bottom: 8px; }
+    .wizard-summary-row:last-child { margin-bottom: 0; }
+    .wizard-summary-label { color: var(--text-muted); font-weight: 500; }
+    .wizard-summary-val   { font-weight: 700; color: var(--text); }
+
+    .modal-footer { padding: 14px 22px 18px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--atea-border); }
+    .btn-secondary { padding: 9px 18px; border: 1px solid var(--atea-border); border-radius: 8px; background: none; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.15s; }
+    .btn-secondary:hover { border-color: var(--loop-blue); color: var(--loop-blue); }
+    .btn-primary-modal { padding: 9px 20px; border: none; border-radius: 8px; background: var(--loop-blue); color: white; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: all 0.15s; }
+    .btn-primary-modal:hover { background: #1558882; filter: brightness(1.1); }
+    .btn-primary-modal:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .empty-state { text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.9rem; }
+
+    /* ── CUSTOMER TABLE ── */
+    .finance-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: rgba(29,111,164,0.12); color: var(--loop-blue);
+      border: 1px solid rgba(29,111,164,0.3);
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 10px;
+    }
+    [data-theme="dark"] .finance-badge { background: rgba(29,111,164,0.2); }
+    .type-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: var(--atea-bg); border: 1px solid var(--atea-border);
+      font-size: 0.68rem; padding: 2px 7px; border-radius: 10px;
+      white-space: nowrap; margin: 1px;
+    }
+    .grade-mini-bar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; width: 130px; flex-shrink: 0; }
+    .grade-row { display: flex; align-items: center; gap: 8px; font-size: 0.73rem; }
+    .grade-row-pcts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .grade-pct-item { display: flex; align-items: center; gap: 3px; font-size: 0.72rem; }
+    .grade-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .loading-spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid var(--atea-border); border-top-color: var(--loop-blue);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+    @media (max-width: 900px) {
+      .app-layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--atea-border); }
+      .chart-row, .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/">
+      <img src="/atea.png" alt="Atea" />
+    </a>
+    <div class="header-divider"></div>
+    <div class="header-title">
+      ♻️ GoIT Loop
+      <span class="badge">Återtagna enheter</span>
+    </div>
+  </div>
+  <nav class="header-nav" id="appNav"></nav>
+  <div style="display:flex;align-items:center;gap:6px;margin-left:16px">
+    <button onclick="window.toggleTheme()" title="Växla tema"
+      style="background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:6px;font-size:1rem;color:rgba(255,255,255,0.7);transition:all 0.15s;line-height:1"
+      onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'"
+      id="themeToggleBtn">🌙</button>
+    <div style="display:flex;align-items:center;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden">
+      <button onclick="window.applyLang('sv')" id="langBtnSv"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">SV</button>
+      <button onclick="window.applyLang('en')" id="langBtnEn"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="app-layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="section-label">Filer</div>
+    <div id="fileList"><div class="empty-state" style="padding:16px;font-size:0.78rem;">Laddar filer…</div></div>
+
+    <div class="section-label">Filter</div>
+
+    <div class="filter-group">
+      <div class="filter-label">Kund</div>
+      <select id="f-customer" disabled>
+        <option value="">Alla kunder</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Tillverkare</div>
+      <select id="f-manufacturer" disabled>
+        <option value="">Alla tillverkare</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Produkttyp</div>
+      <select id="f-productType" disabled>
+        <option value="">Alla typer</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Gradering</div>
+      <select id="f-grade" disabled>
+        <option value="">Alla graderingar</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Utfall</div>
+      <select id="f-outcome" disabled>
+        <option value="">Alla utfall</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Loop Service</div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0;">
+        <input type="checkbox" id="f-financeOnly" style="width:auto;accent-color:var(--loop-blue);" />
+        <span style="font-size:0.82rem;font-weight:500;">Endast Finans (FINANCE)</span>
+      </label>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Datum från</div>
+      <input type="date" id="f-dateFrom" disabled />
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Datum till</div>
+      <input type="date" id="f-dateTo" disabled />
+    </div>
+    <button class="filter-reset" id="filterReset">↺ Återställ filter</button>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main-content">
+
+    <!-- No file selected -->
+    <div id="emptyState" class="notice-bar">
+      <span>📂</span>
+      Välj en Excel-fil i sidopanelen för att se statistik om återtagna enheter.
+    </div>
+
+    <!-- Content shown once file is loaded -->
+    <div id="dashboard" style="display:none;">
+
+      <!-- Stat cards -->
+      <div class="stat-grid" id="statCards">
+        <div class="stat-card accent-blue">
+          <div class="stat-label">Totalt</div>
+          <div class="stat-value blue" id="s-total">–</div>
+          <div class="stat-sub">återtagna enheter</div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-label">Återanvänds</div>
+          <div class="stat-value green" id="s-reused">–</div>
+          <div class="stat-sub" id="s-reused-pct"></div>
+        </div>
+        <div class="stat-card accent-amber">
+          <div class="stat-label">Återvinns</div>
+          <div class="stat-value amber" id="s-recycled">–</div>
+          <div class="stat-sub" id="s-recycled-pct"></div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-label">Grade A</div>
+          <div class="stat-value green" id="s-gradeA">–</div>
+          <div class="stat-sub" id="s-gradeA-pct"></div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-label">Grade A+B</div>
+          <div class="stat-value green" id="s-gradeAB">–</div>
+          <div class="stat-sub" id="s-gradeAB-pct"></div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="models">📱 Modeller</button>
+        <button class="tab-btn" data-tab="grades">🏷️ Gradering</button>
+        <button class="tab-btn" data-tab="reasons">🔍 Anledningar</button>
+        <button class="tab-btn" data-tab="outcomes">♻️ Utfall</button>
+        <button class="tab-btn" data-tab="customers">🏢 Kunder</button>
+        <button class="tab-btn" data-tab="gsx">🍎 Enhetsålder</button>
+        <button class="tab-btn" data-tab="timeline">📅 Tidslinje</button>
+        <div style="flex:1"></div>
+        <button id="exportPptBtn" onclick="openWizard()" style="margin:4px 0;padding:6px 14px;background:var(--loop-blue);color:white;border:none;border-radius:6px;font-size:0.8rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          ⬇ Exportera PPT
+        </button>
+      </div>
+
+      <!-- ── TAB: MODELLER ── -->
+      <div id="tab-models" class="tab-pane active">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Topp modeller</div>
+            <div class="bar-list" id="modelBarList"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Produkttyper</div>
+            <div class="bar-list" id="productTypeBarList"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-dot"></span>Tillverkare</div>
+          <div class="chart-wrap short"><canvas id="chartManufacturer"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ── TAB: GRADERING ── -->
+      <div id="tab-grades" class="tab-pane">
+        <div class="chart-row">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Fördelning per grade</div>
+            <div class="chart-wrap"><canvas id="chartGrade"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Grade-fördelning</div>
+            <div class="bar-list" id="gradeBarList" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: ANLEDNINGAR ── -->
+      <div id="tab-reasons" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span class="card-title-dot"></span>Vanligaste anledning per grade</div>
+          <div class="grade-tabs" id="gradePills"></div>
+          <div class="chart-wrap tall"><canvas id="chartGradeReason"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-dot"></span>Detaljerad lista</div>
+          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+            <table>
+              <thead><tr><th>Grade</th><th>Anledning</th><th style="text-align:right">Antal</th><th style="text-align:right">Andel</th></tr></thead>
+              <tbody id="reasonTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: UTFALL ── -->
+      <div id="tab-outcomes" class="tab-pane">
+        <div class="chart-row">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Utfall</div>
+            <div class="chart-wrap"><canvas id="chartOutcome"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Utfall per grade</div>
+            <div class="bar-list" id="outcomeBarList" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <!-- Recycle drill-down -->
+        <div class="card" style="border-top:3px solid #EF4444;">
+          <div class="card-title">
+            <span class="card-title-dot" style="background:#EF4444;"></span>
+            Djupdyk — Varför återvinns enheterna?
+          </div>
+
+          <div class="two-col" style="margin-bottom:18px;">
+            <!-- Grade breakdown of recycled -->
+            <div>
+              <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:10px;">Grade-fördelning (återvunna)</div>
+              <div class="bar-list" id="recycleGradeBarList"></div>
+            </div>
+            <!-- Doughnut of recycled grades -->
+            <div>
+              <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:10px;">Andel per grade (återvunna)</div>
+              <div class="chart-wrap short"><canvas id="chartRecycleGrade"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Per-grade reason selector -->
+          <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:10px;">
+            Vanligaste anledning per grade (återvunna)
+          </div>
+          <div class="grade-tabs" id="recycleGradePills"></div>
+          <div class="chart-wrap tall" style="margin-top:12px;"><canvas id="chartRecycleReasons"></canvas></div>
+
+          <!-- Flat top-20 all grades combined -->
+          <div style="margin-top:22px;">
+            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:10px;">
+              Topp 20 anledningar totalt (återvunna — alla grades)
+            </div>
+            <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+              <table>
+                <thead><tr>
+                  <th>Grade</th><th>Anledning</th>
+                  <th style="text-align:right">Antal</th>
+                  <th style="text-align:right">Andel av återvunna</th>
+                </tr></thead>
+                <tbody id="recycleTopReasonsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: KUNDER ── -->
+      <div id="tab-customers" class="tab-pane">
+        <div class="card" style="padding:16px 20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;"><span class="card-title-dot"></span>Kundanalys — Topp 25</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:0.75rem;color:var(--text-muted);">Sortera:</span>
+              <select id="custSortSelect" onchange="renderCustomerTable()" style="padding:4px 8px;font-size:0.78rem;width:auto;">
+                <option value="count">Antal enheter</option>
+                <option value="gradeA">Grade A %</option>
+                <option value="gradeAB">Grade A+B %</option>
+                <option value="reuse">Återbruksgrad %</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:540px;overflow-y:auto;">
+            <table id="customerTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Kund</th>
+                  <th style="text-align:center">Finans</th>
+                  <th style="text-align:right">Enheter</th>
+                  <th style="min-width:180px">Produkttyper</th>
+                  <th style="min-width:220px">Grade-fördelning</th>
+                  <th style="text-align:right">Återbruk</th>
+                </tr>
+              </thead>
+              <tbody id="customerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: ENHETSÅLDER (GSX) ── -->
+      <div id="tab-gsx" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span class="card-title-dot"></span>Apple GSX – Enhetsålder</div>
+
+          <!-- Toolbar -->
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;user-select:none;">
+              <input type="checkbox" id="gsxSelectAll" onchange="toggleGsxSelectAll(this.checked)">
+              Markera alla
+            </label>
+            <span id="gsxSelCount" style="font-size:0.8rem;color:var(--text-muted);">0 markerade</span>
+            <button id="gsxFetchBtn" onclick="fetchGsx()" style="padding:5px 14px;background:var(--loop-blue);color:white;border:none;border-radius:6px;font-size:0.8rem;font-weight:700;cursor:pointer;">
+              🍎 Hämta markerade
+            </button>
+            <span id="gsxStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>
+          </div>
+
+          <!-- Table -->
+          <div style="overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--border-color);border-radius:8px;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+              <thead>
+                <tr style="position:sticky;top:0;background:var(--sidebar-bg);z-index:1;">
+                  <th style="width:36px;padding:8px 6px;text-align:center;border-bottom:1px solid var(--border-color);"></th>
+                  <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;white-space:nowrap;">Serienummer</th>
+                  <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;">Modell</th>
+                  <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;">Typ</th>
+                  <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;">Grade</th>
+                  <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;white-space:nowrap;">Återlämnad</th>
+                  <th style="padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;white-space:nowrap;">Inköpsdatum</th>
+                  <th style="padding:8px 10px;text-align:right;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-weight:600;white-space:nowrap;">Ålder (år)</th>
+                </tr>
+              </thead>
+              <tbody id="gsxTableBody">
+                <tr><td colspan="8" style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem;">Välj en fil för att se Apple-enheter med serienummer.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Stats + histogram — visas efter hämtning -->
+        <div id="gsxResults" style="display:none;margin-top:0;">
+          <div class="card">
+            <div class="card-title"><span class="card-title-dot"></span>Åldersanalys</div>
+            <div class="stat-grid" style="margin-bottom:16px;">
+              <div class="stat-card accent-blue">
+                <div class="stat-label">Snitt ålder</div>
+                <div class="stat-value blue" id="gsx-avgAge">–</div>
+                <div class="stat-sub">år</div>
+              </div>
+              <div class="stat-card accent-green">
+                <div class="stat-label">Kortaste</div>
+                <div class="stat-value green" id="gsx-minAge">–</div>
+                <div class="stat-sub">år</div>
+              </div>
+              <div class="stat-card accent-amber">
+                <div class="stat-label">Längsta</div>
+                <div class="stat-value amber" id="gsx-maxAge">–</div>
+                <div class="stat-sub">år</div>
+              </div>
+              <div class="stat-card accent-blue">
+                <div class="stat-label">Beräknade åldrar</div>
+                <div class="stat-value blue" id="gsx-count">–</div>
+                <div class="stat-sub">enheter</div>
+              </div>
+            </div>
+            <div class="chart-wrap tall"><canvas id="chartAge"></canvas></div>
+          </div>
+
+          <!-- EOL section -->
+          <div id="gsxEolSection" style="display:none;margin-top:16px;padding:16px;border:2px solid #EF444433;border-radius:10px;background:#EF444408;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+              <span style="font-size:1.1rem;">⚠️</span>
+              <strong style="font-size:0.9rem;color:#EF4444;">End of Life-enheter (≥ 5 år vid återlämning)</strong>
+              <span id="gsxEolCount" style="font-weight:900;font-size:1.1rem;color:#EF4444;">0</span>
+              <span style="font-size:0.8rem;color:var(--text-muted);">enheter</span>
+              <span id="gsxEolPct" style="font-size:0.78rem;background:#EF444422;color:#EF4444;padding:2px 8px;border-radius:10px;font-weight:700;"></span>
+              <span style="font-size:0.78rem;color:var(--text-muted);margin-left:4px;">av beräknade åldrar</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Gradefördelning EOL:</div>
+            <div id="gsxEolGrades" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:4px;"></div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">Vanligaste EOL-modeller:</div>
+            <div id="gsxEolModels"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB: TIDSLINJE ── -->
+      <div id="tab-timeline" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span class="card-title-dot"></span>Återtagna enheter per månad</div>
+          <div class="chart-wrap tall"><canvas id="chartTimeline"></canvas></div>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+  </main>
+</div>
+
+<script>
+// ── Theme & nav handled by shared.js ─────────────────────────────────────────
+
+// ── State ────────────────────────────────────────────────────────────────────
+let currentFile = null;
+let currentStats = null;
+let activeGrade = null;
+let gsxData = {};       // serial → {purchaseDate, productDescription, ...}
+let ageResults = [];    // [{serial, returnDate, purchaseDate, ageYears, grade}]
+let charts = {};
+
+const GRADE_COLORS = { A: '#00A851', B: '#1D6FA4', C: '#F59E0B', D: '#EF4444' };
+const OUTCOME_COLORS = ['#00A851', '#1D6FA4', '#F59E0B', '#8B5CF6', '#EF4444', '#6B7280'];
+
+function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+function textColor() { return isDark() ? '#E2E4E2' : '#1E2832'; }
+function mutedColor() { return isDark() ? '#8B929A' : '#6B7280'; }
+function gridColor() { return isDark() ? '#2A2D38' : '#E5E7EB'; }
+function cardBg() { return isDark() ? '#1C1F28' : 'white'; }
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Load files ───────────────────────────────────────────────────────────────
+async function loadFiles() {
+  const res = await fetch('/api/go-it-loop/files');
+  const files = await res.json();
+  const list = document.getElementById('fileList');
+  if (!files.length) {
+    list.innerHTML = '<div class="empty-state" style="padding:16px;font-size:0.78rem;">Inga Excel-filer hittades i GoITLoop-mappen.</div>';
+    return;
+  }
+  list.innerHTML = files.map(f => `
+    <div class="file-row" data-file="${f.name}">
+      <span class="file-icon">📊</span>
+      <span class="file-name">${f.name}</span>
+    </div>
+  `).join('');
+  list.querySelectorAll('.file-row').forEach(row => {
+    row.addEventListener('click', () => selectFile(row.dataset.file, row));
+  });
+}
+
+function selectFile(name, el) {
+  document.querySelectorAll('.file-row').forEach(r => r.classList.remove('active'));
+  el.classList.add('active');
+  currentFile = name;
+  fetchStats();
+}
+
+// ── Filters ──────────────────────────────────────────────────────────────────
+['f-manufacturer','f-productType','f-grade','f-outcome','f-customer','f-dateFrom','f-dateTo'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => { if (currentFile) fetchStats(); });
+});
+document.getElementById('f-financeOnly').addEventListener('change', () => { if (currentFile) fetchStats(); });
+document.getElementById('filterReset').addEventListener('click', () => {
+  ['f-manufacturer','f-productType','f-grade','f-outcome','f-customer'].forEach(id => document.getElementById(id).value = '');
+  ['f-dateFrom','f-dateTo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-financeOnly').checked = false;
+  if (currentFile) fetchStats();
+});
+
+function getFilters() {
+  return {
+    manufacturer: document.getElementById('f-manufacturer').value,
+    productType:  document.getElementById('f-productType').value,
+    grade:        document.getElementById('f-grade').value,
+    outcome:      document.getElementById('f-outcome').value,
+    customer:     document.getElementById('f-customer').value,
+    dateFrom:     document.getElementById('f-dateFrom').value,
+    dateTo:       document.getElementById('f-dateTo').value,
+    financeOnly:  document.getElementById('f-financeOnly').checked ? '1' : '',
+  };
+}
+
+function enableFilters(filters) {
+  const selects = ['f-manufacturer','f-productType','f-grade','f-outcome','f-customer','f-dateFrom','f-dateTo'];
+  selects.forEach(id => document.getElementById(id).disabled = false);
+
+  const fill = (id, opts, label) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${label}</option>` +
+      opts.map(o => `<option value="${o}"${o===cur?' selected':''}>${o}</option>`).join('');
+  };
+  fill('f-manufacturer', filters.manufacturers, 'Alla tillverkare');
+  fill('f-productType',  filters.productTypes,  'Alla typer');
+  fill('f-grade',        filters.grades,         'Alla graderingar');
+  fill('f-outcome',      filters.outcomes,       'Alla utfall');
+  fill('f-customer',     filters.customers || [], 'Alla kunder');
+}
+
+// ── Fetch stats ───────────────────────────────────────────────────────────────
+async function fetchStats() {
+  const f = getFilters();
+  const params = new URLSearchParams({ file: currentFile, ...Object.fromEntries(Object.entries(f).filter(([,v]) => v)) });
+  const res = await fetch('/api/go-it-loop/stats?' + params);
+  if (!res.ok) { console.error('Stats error'); return; }
+  currentStats = await res.json();
+
+  // Reset GSX state when filter changes (new dataset)
+  gsxData    = {};
+  ageResults = [];
+  document.getElementById('gsxResults').style.display = 'none';
+  document.getElementById('gsxStatus').textContent = '';
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('dashboard').style.display  = 'block';
+
+  enableFilters(currentStats.filters);
+  renderStats(currentStats);
+  renderCharts(currentStats);
+  renderSerialTable();
+}
+
+// ── Render stat cards ─────────────────────────────────────────────────────────
+function fmt(n) { return n.toLocaleString('sv-SE'); }
+function pct(a, b) { return b ? (a/b*100).toFixed(1) + '%' : '–'; }
+
+function renderStats(s) {
+  document.getElementById('s-total').textContent     = fmt(s.total);
+  document.getElementById('s-reused').textContent    = fmt(s.reused);
+  document.getElementById('s-recycled').textContent  = fmt(s.recycled);
+  document.getElementById('s-gradeA').textContent    = fmt(s.gradeA);
+  document.getElementById('s-gradeAB').textContent   = fmt(s.gradeAB);
+  document.getElementById('s-reused-pct').textContent   = pct(s.reused, s.total) + ' av totalt';
+  document.getElementById('s-recycled-pct').textContent = pct(s.recycled, s.total) + ' av totalt';
+  document.getElementById('s-gradeA-pct').textContent   = pct(s.gradeA, s.total) + ' av totalt';
+  document.getElementById('s-gradeAB-pct').textContent  = pct(s.gradeAB, s.total) + ' av totalt';
+
+  // GSX notice moved to toolbar — no longer a separate element
+  document.getElementById('gsxStatus').textContent =
+    `${s.appleSerialCount} Apple-enheter med serienummer i aktuellt filter.`;
+}
+
+// ── Bar list helper ───────────────────────────────────────────────────────────
+function renderBarList(containerId, items, color = '#1D6FA4', nameClass = '') {
+  const el = document.getElementById(containerId);
+  if (!items.length) { el.innerHTML = '<div class="empty-state">Ingen data</div>'; return; }
+  const max = items[0].count;
+  el.innerHTML = items.map(item => `
+    <div class="bar-item">
+      <div class="bar-item-name ${nameClass}" title="${item.name}">${item.name || '(okänd)'}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${(item.count/max*100).toFixed(1)}%;background:${color}"></div>
+      </div>
+      <div class="bar-count">${fmt(item.count)}</div>
+    </div>
+  `).join('');
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────────
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderCharts(s) {
+  const tc = textColor(), mc = mutedColor(), gc = gridColor();
+
+  // ── Manufacturer bar ──
+  destroyChart('chartManufacturer');
+  const mfData = s.byManufacturer.slice(0, 10);
+  charts['chartManufacturer'] = new Chart(document.getElementById('chartManufacturer'), {
+    type: 'bar',
+    data: {
+      labels: mfData.map(d => d.name),
+      datasets: [{ data: mfData.map(d => d.count), backgroundColor: '#1D6FA4', borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } }
+      },
+      scales: {
+        x: { grid: { color: gc }, ticks: { color: mc } },
+        y: { grid: { display: false }, ticks: { color: tc, font: { size: 11 } } }
+      }
+    }
+  });
+
+  // ── Model bar list ──
+  renderBarList('modelBarList', s.byModel.slice(0, 20), '#1D6FA4');
+
+  // ── Product type bar list ──
+  renderBarList('productTypeBarList', s.byProductType, '#008A00');
+
+  // ── Grade doughnut ──
+  destroyChart('chartGrade');
+  const gColors = s.byGrade.map(d => GRADE_COLORS[d.name] || '#6B7280');
+  charts['chartGrade'] = new Chart(document.getElementById('chartGrade'), {
+    type: 'doughnut',
+    data: {
+      labels: s.byGrade.map(d => 'Grade ' + d.name),
+      datasets: [{ data: s.byGrade.map(d => d.count), backgroundColor: gColors, borderWidth: 2,
+        borderColor: isDark() ? '#1C1F28' : 'white' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { color: tc, font: { size: 12 } } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmt(ctx.raw) + ' (' + pct(ctx.raw, s.total) + ')' } }
+      }
+    }
+  });
+
+  // ── Grade bar list ──
+  const gradeBarEl = document.getElementById('gradeBarList');
+  gradeBarEl.innerHTML = s.byGrade.map(d => `
+    <div class="bar-item">
+      <div style="flex:0 0 50px;"><span class="grade-badge ${d.name}">${d.name}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(d.count/s.total*100).toFixed(1)}%;background:${GRADE_COLORS[d.name]||'#6B7280'}"></div></div>
+      <div class="bar-count">${fmt(d.count)}</div>
+    </div>
+  `).join('');
+
+  // ── Grade reasons ──
+  renderGradeReasons(s);
+
+  // ── Outcome doughnut ──
+  destroyChart('chartOutcome');
+  charts['chartOutcome'] = new Chart(document.getElementById('chartOutcome'), {
+    type: 'doughnut',
+    data: {
+      labels: s.byOutcome.map(d => d.name),
+      datasets: [{ data: s.byOutcome.map(d => d.count), backgroundColor: OUTCOME_COLORS, borderWidth: 2,
+        borderColor: isDark() ? '#1C1F28' : 'white' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { color: tc, font: { size: 12 } } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmt(ctx.raw) } }
+      }
+    }
+  });
+  renderBarList('outcomeBarList', s.byOutcome, '#00A851', 'wide');
+  renderRecycleDrilldown(s);
+
+  // ── Customers ──
+  renderCustomerTable();
+
+  // ── Timeline ──
+  destroyChart('chartTimeline');
+  const months = s.byMonth.map(d => d.month);
+  const counts = s.byMonth.map(d => d.count);
+  charts['chartTimeline'] = new Chart(document.getElementById('chartTimeline'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Återtagna enheter',
+        data: counts,
+        borderColor: '#1D6FA4',
+        backgroundColor: 'rgba(29,111,164,0.12)',
+        fill: true, tension: 0.3, pointRadius: 3,
+        pointBackgroundColor: '#1D6FA4'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) + ' enheter' } } },
+      scales: {
+        x: { grid: { color: gc }, ticks: { color: mc, maxTicksLimit: 18 } },
+        y: { grid: { color: gc }, ticks: { color: mc } }
+      }
+    }
+  });
+}
+
+// ── Grade reason chart ────────────────────────────────────────────────────────
+function renderGradeReasons(s) {
+  const pillsEl  = document.getElementById('gradePills');
+  const grades   = Object.keys(s.byGradeReason).sort();
+
+  if (!grades.length) { pillsEl.innerHTML = '<div class="empty-state">Ingen data</div>'; return; }
+
+  if (!activeGrade || !grades.includes(activeGrade)) activeGrade = grades[0];
+
+  pillsEl.innerHTML = grades.map(g => `
+    <button class="grade-pill ${g === activeGrade ? 'active' : ''}" data-grade="${g}">Grade ${g}</button>
+  `).join('');
+
+  pillsEl.querySelectorAll('.grade-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      activeGrade = pill.dataset.grade;
+      renderGradeReasonChart(s, activeGrade);
+      pillsEl.querySelectorAll('.grade-pill').forEach(p => p.classList.toggle('active', p.dataset.grade === activeGrade));
+    });
+  });
+
+  renderGradeReasonChart(s, activeGrade);
+
+  // Reason table
+  const tbody = document.getElementById('reasonTableBody');
+  const rows = [];
+  for (const [g, reasons] of Object.entries(s.byGradeReason)) {
+    const total = reasons.reduce((sum, r) => sum + r.count, 0);
+    reasons.forEach(r => rows.push({ grade: g, reason: r.name, count: r.count, total }));
+  }
+  rows.sort((a, b) => b.count - a.count);
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="grade-badge ${r.grade}">${r.grade}</span></td>
+      <td style="max-width:400px;white-space:normal;">${r.reason}</td>
+      <td style="text-align:right">${fmt(r.count)}</td>
+      <td style="text-align:right">${pct(r.count, r.total)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderGradeReasonChart(s, grade) {
+  destroyChart('chartGradeReason');
+  const tc = textColor(), mc = mutedColor(), gc = gridColor();
+  const data = s.byGradeReason[grade] || [];
+  const color = GRADE_COLORS[grade] || '#6B7280';
+
+  charts['chartGradeReason'] = new Chart(document.getElementById('chartGradeReason'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.name.length > 60 ? d.name.slice(0, 57) + '…' : d.name),
+      datasets: [{ data: data.map(d => d.count), backgroundColor: color, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } },
+      scales: {
+        x: { grid: { color: gc }, ticks: { color: mc } },
+        y: { grid: { display: false }, ticks: { color: tc, font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// Re-render charts when theme changes (watch data-theme attribute)
+new MutationObserver(() => { if (currentStats) renderCharts(currentStats); })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+// ── Recycle drill-down ────────────────────────────────────────────────────────
+let activeRecycleGrade = null;
+
+function renderRecycleDrilldown(s) {
+  const tc = textColor(), mc = mutedColor(), gc = gridColor();
+  const recycled = s.recycled;
+
+  // Grade bar list for recycled items
+  const gradeBarEl = document.getElementById('recycleGradeBarList');
+  if (s.recycleByGrade.length) {
+    const max = s.recycleByGrade[0].count;
+    gradeBarEl.innerHTML = s.recycleByGrade.map(d => `
+      <div class="bar-item">
+        <div style="flex:0 0 50px;"><span class="grade-badge ${d.name}">${d.name}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(d.count/max*100).toFixed(1)}%;background:${GRADE_COLORS[d.name]||'#6B7280'}"></div></div>
+        <div class="bar-count">${fmt(d.count)}</div>
+        <div style="flex:0 0 40px;text-align:right;font-size:0.72rem;color:var(--text-muted)">${pct(d.count, recycled)}</div>
+      </div>
+    `).join('');
+  } else {
+    gradeBarEl.innerHTML = '<div class="empty-state">Ingen data</div>';
+  }
+
+  // Grade doughnut for recycled
+  destroyChart('chartRecycleGrade');
+  if (s.recycleByGrade.length) {
+    charts['chartRecycleGrade'] = new Chart(document.getElementById('chartRecycleGrade'), {
+      type: 'doughnut',
+      data: {
+        labels: s.recycleByGrade.map(d => 'Grade ' + d.name),
+        datasets: [{ data: s.recycleByGrade.map(d => d.count),
+          backgroundColor: s.recycleByGrade.map(d => GRADE_COLORS[d.name] || '#6B7280'),
+          borderWidth: 2, borderColor: isDark() ? '#1C1F28' : 'white' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: tc, font: { size: 11 } } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${pct(ctx.raw, recycled)})` } }
+        }
+      }
+    });
+  }
+
+  // Per-grade reason pills
+  const grades = Object.keys(s.recycleByGradeReason).sort();
+  const pillsEl = document.getElementById('recycleGradePills');
+
+  if (!grades.length) {
+    pillsEl.innerHTML = '<div class="empty-state">Ingen data</div>';
+    return;
+  }
+  if (!activeRecycleGrade || !grades.includes(activeRecycleGrade)) activeRecycleGrade = grades[0];
+
+  pillsEl.innerHTML = grades.map(g => `
+    <button class="grade-pill ${g === activeRecycleGrade ? 'active' : ''}" data-grade="${g}">Grade ${g}</button>
+  `).join('');
+
+  pillsEl.querySelectorAll('.grade-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      activeRecycleGrade = pill.dataset.grade;
+      renderRecycleReasonChart(s, activeRecycleGrade);
+      pillsEl.querySelectorAll('.grade-pill').forEach(p => p.classList.toggle('active', p.dataset.grade === activeRecycleGrade));
+    });
+  });
+
+  renderRecycleReasonChart(s, activeRecycleGrade);
+
+  // Flat top reasons table
+  const tbody = document.getElementById('recycleTopReasonsBody');
+  tbody.innerHTML = s.recycleTopReasons.map(r => {
+    // parse "[D] reason text"
+    const match = r.name.match(/^\[([A-Z?])\]\s*(.*)/);
+    const grade = match ? match[1] : '?';
+    const reason = match ? match[2] : r.name;
+    return `<tr>
+      <td><span class="grade-badge ${grade}" style="width:22px;height:22px;font-size:0.7rem;">${grade}</span></td>
+      <td style="white-space:normal;">${reason}</td>
+      <td style="text-align:right;font-weight:700;">${fmt(r.count)}</td>
+      <td style="text-align:right;">${pct(r.count, recycled)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRecycleReasonChart(s, grade) {
+  destroyChart('chartRecycleReasons');
+  const tc = textColor(), mc = mutedColor(), gc = gridColor();
+  const data = s.recycleByGradeReason[grade] || [];
+  const color = GRADE_COLORS[grade] || '#6B7280';
+
+  charts['chartRecycleReasons'] = new Chart(document.getElementById('chartRecycleReasons'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.name.length > 65 ? d.name.slice(0, 62) + '…' : d.name),
+      datasets: [{ data: data.map(d => d.count), backgroundColor: color, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        title: { display: true, text: `Vanligaste anledning — Grade ${grade} (återvunna)`, color: tc, font: { size: 13, weight: 'bold' } },
+        tooltip: { callbacks: { label: ctx => ` ${fmt(ctx.raw)} enheter (${pct(ctx.raw, s.recycleByGrade.find(r=>r.name===grade)?.count||1)})` } }
+      },
+      scales: {
+        x: { grid: { color: gc }, ticks: { color: mc } },
+        y: { grid: { display: false }, ticks: { color: tc, font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// ── Customer analysis table ───────────────────────────────────────────────────
+function renderCustomerTable() {
+  if (!currentStats?.byCustomer?.length) return;
+
+  const sort = document.getElementById('custSortSelect')?.value || 'count';
+  const GRADE_COLORS_HEX = { A: '#00A851', B: '#1D6FA4', C: '#F59E0B', D: '#EF4444' };
+  const GRADE_ORDER = ['A', 'B', 'C', 'D'];
+
+  const TYPE_ICONS = {
+    'Laptop Computer': '💻', 'Mobile Device': '📱', 'Mobile Device Tablet': '📱',
+    'All-In-One': '🖥️', 'Stationary Computer': '🖥️', 'Monitor': '🖥️',
+    'Server': '🗄️', 'Switch': '🔀',
+  };
+
+  let customers = [...currentStats.byCustomer];
+
+  // Sort
+  if (sort === 'gradeA') {
+    customers.sort((a, b) => (b.grades?.A?.pct || 0) - (a.grades?.A?.pct || 0));
+  } else if (sort === 'gradeAB') {
+    const ab = c => ((c.grades?.A?.pct || 0) + (c.grades?.B?.pct || 0));
+    customers.sort((a, b) => ab(b) - ab(a));
+  } else if (sort === 'reuse') {
+    customers.sort((a, b) => (b.reused / b.count) - (a.reused / a.count));
+  }
+  // default: count (already sorted)
+
+  const tbody = document.getElementById('customerTableBody');
+  tbody.innerHTML = customers.map((c, i) => {
+    // Grade mini-bar
+    const miniBar = GRADE_ORDER.map(g => {
+      const pct = c.grades?.[g]?.pct || 0;
+      return pct > 0
+        ? `<div style="width:${pct}%;background:${GRADE_COLORS_HEX[g]};height:100%;" title="Grade ${g}: ${pct}%"></div>`
+        : '';
+    }).join('');
+
+    // Grade pct labels
+    const gradeLabels = GRADE_ORDER
+      .filter(g => c.grades?.[g])
+      .map(g => `<span class="grade-pct-item">
+        <span class="grade-dot" style="background:${GRADE_COLORS_HEX[g]}"></span>
+        <span style="font-weight:700;color:${GRADE_COLORS_HEX[g]}">${g}</span>
+        <span style="color:var(--text-muted)">${c.grades[g].pct}%</span>
+      </span>`).join('');
+
+    // Product type pills (top 3)
+    const typePills = c.topTypes.map(t =>
+      `<span class="type-pill">${TYPE_ICONS[t.type] || '📦'} ${t.type} <span style="color:var(--text-muted);font-size:0.65rem;">(${t.count})</span></span>`
+    ).join('');
+
+    // Finance badge
+    const financeBadge = c.isFinance
+      ? `<span class="finance-badge">💳 FINANS <span style="opacity:0.7">(${c.financeCount})</span></span>`
+      : '<span style="color:var(--text-muted);font-size:0.75rem;">–</span>';
+
+    // Reuse pct
+    const reusePct = Math.round(c.reused / c.count * 100);
+    const reuseColor = reusePct >= 60 ? '#00A851' : reusePct >= 40 ? '#F59E0B' : '#EF4444';
+
+    return `<tr>
+      <td style="color:var(--text-muted);font-weight:600;">${i + 1}</td>
+      <td style="font-weight:600;max-width:200px;white-space:normal;line-height:1.3;">${c.name}</td>
+      <td style="text-align:center;">${financeBadge}</td>
+      <td style="text-align:right;font-weight:700;">${fmt(c.count)}</td>
+      <td style="white-space:normal;">${typePills}</td>
+      <td>
+        <div class="grade-mini-bar" style="margin-bottom:5px;">${miniBar}</div>
+        <div class="grade-row-pcts">${gradeLabels}</div>
+      </td>
+      <td style="text-align:right;">
+        <span style="font-weight:700;color:${reuseColor}">${reusePct}%</span>
+        <div style="font-size:0.68rem;color:var(--text-muted)">${fmt(c.reused)} st</div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── GSX batch lookup ──────────────────────────────────────────────────────────
+// ── GSX Serial Table ──────────────────────────────────────────────────────────
+function renderSerialTable() {
+  const rows = currentStats?.appleSerials || [];
+  const tbody = document.getElementById('gsxTableBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem;">Inga Apple-enheter med serienummer i aktuellt filter.</td></tr>';
+    document.getElementById('gsxSelCount').textContent = '0 markerade';
+    return;
+  }
+
+  const gc = GRADE_COLORS;
+  tbody.innerHTML = rows.map((r, i) => {
+    const gsx = gsxData[r.serial];
+    const pd  = gsx?.purchaseDate  || '';
+    const age = ageResults.find(a => a.serial === r.serial)?.ageYears;
+    const ageStr = age != null ? age.toFixed(1) : '–';
+    const ageBg  = age == null ? '' : age <= 2 ? '#00A851' : age <= 4 ? '#F59E0B' : '#EF4444';
+    const gradeColor = gc[r.grade] || '#6B7280';
+    const stripe = i % 2 === 1 ? 'background:var(--table-stripe,rgba(0,0,0,0.03));' : '';
+    return `<tr style="${stripe}">
+      <td style="text-align:center;padding:6px;">
+        <input type="checkbox" class="gsx-row-cb" data-serial="${r.serial}" onchange="updateGsxSelCount()">
+      </td>
+      <td style="padding:6px 10px;font-family:monospace;font-size:0.78rem;">${r.serial}</td>
+      <td style="padding:6px 10px;font-size:0.78rem;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.model||''}">${r.model||'–'}</td>
+      <td style="padding:6px 10px;font-size:0.75rem;color:var(--text-muted);">${r.productType||'–'}</td>
+      <td style="padding:6px 10px;">
+        <span style="background:${gradeColor}22;color:${gradeColor};font-weight:700;font-size:0.72rem;padding:2px 7px;border-radius:10px;">${r.grade||'?'}</span>
+      </td>
+      <td style="padding:6px 10px;font-size:0.78rem;white-space:nowrap;">${r.returnDate||'–'}</td>
+      <td style="padding:6px 10px;font-size:0.78rem;white-space:nowrap;${pd?'':'color:var(--text-muted);'}" id="gsxPd-${r.serial}">${pd||'–'}</td>
+      <td style="padding:6px 10px;text-align:right;">
+        <span id="gsxAge-${r.serial}" style="font-weight:700;font-size:0.82rem;${age!=null?`color:${ageBg};`:''}">${ageStr}</span>
+      </td>
+    </tr>`;
+  }).join('');
+
+  updateGsxSelCount();
+}
+
+function toggleGsxSelectAll(checked) {
+  document.querySelectorAll('.gsx-row-cb').forEach(cb => cb.checked = checked);
+  updateGsxSelCount();
+}
+
+function updateGsxSelCount() {
+  const total   = document.querySelectorAll('.gsx-row-cb').length;
+  const checked = document.querySelectorAll('.gsx-row-cb:checked').length;
+  document.getElementById('gsxSelCount').textContent = `${checked} av ${total} markerade`;
+  document.getElementById('gsxSelectAll').indeterminate = checked > 0 && checked < total;
+  document.getElementById('gsxSelectAll').checked = checked === total && total > 0;
+}
+
+const EOL_YEARS = 5; // enheter äldre än detta anses End of Life
+
+async function fetchGsx() {
+  const checked = [...document.querySelectorAll('.gsx-row-cb:checked')];
+  if (!checked.length) {
+    document.getElementById('gsxStatus').textContent = 'Markera minst en enhet.';
+    return;
+  }
+  const btn    = document.getElementById('gsxFetchBtn');
+  const status = document.getElementById('gsxStatus');
+  btn.disabled = true;
+  status.textContent = '';
+
+  const serials    = checked.map(cb => cb.dataset.serial);
+  const CHUNK      = 50;
+  let totalHit     = 0;
+  let chunksLeft   = Math.ceil(serials.length / CHUNK);
+
+  try {
+    for (let i = 0; i < serials.length; i += CHUNK) {
+      const chunk = serials.slice(i, i + CHUNK);
+      btn.textContent = `⏳ ${i + chunk.length}/${serials.length}…`;
+      const res = await fetch('/api/go-it-loop/gsx-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serials: chunk }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const { results } = await res.json();
+      Object.assign(gsxData, results || {});
+      totalHit += Object.values(results || {}).filter(Boolean).length;
+
+      // Update table rows in-place for this chunk
+      for (const serial of chunk) {
+        updateTableRow(serial);
+      }
+    }
+
+    recalcAgeResults();
+    status.textContent = `✓ ${totalHit} av ${serials.length} svarade — ${ageResults.length} åldrar beräknade`;
+    if (ageResults.length) renderAgeChart();
+  } catch (err) {
+    status.textContent = 'Fel: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🍎 Hämta markerade';
+  }
+}
+
+function recalcAgeResults() {
+  ageResults = [];
+  for (const row of (currentStats?.appleSerials || [])) {
+    const gsx = gsxData[row.serial];
+    if (!gsx?.purchaseDate || !row.returnDate) continue;
+    const purchase = new Date(gsx.purchaseDate);
+    const returnD  = new Date(row.returnDate);
+    if (isNaN(purchase) || isNaN(returnD)) continue;
+    const ageYears = (returnD - purchase) / (365.25 * 24 * 3600 * 1000);
+    if (ageYears > 0 && ageYears < 20) {
+      ageResults.push({ serial: row.serial, model: row.model, grade: row.grade,
+        returnDate: row.returnDate, purchaseDate: gsx.purchaseDate,
+        ageYears: Math.round(ageYears * 10) / 10 });
+    }
+  }
+}
+
+function updateTableRow(serial) {
+  const gsx  = gsxData[serial];
+  const ar   = ageResults.find(a => a.serial === serial);
+  const pdEl = document.getElementById(`gsxPd-${serial}`);
+  const ageEl= document.getElementById(`gsxAge-${serial}`);
+  if (pdEl) {
+    pdEl.textContent = gsx?.purchaseDate || '–';
+    pdEl.style.color = gsx?.purchaseDate ? '' : 'var(--text-muted)';
+  }
+  if (ageEl) {
+    // Need ageResult for this serial
+    const row = currentStats?.appleSerials?.find(r => r.serial === serial);
+    if (row && gsx?.purchaseDate && row.returnDate) {
+      const purchase = new Date(gsx.purchaseDate);
+      const returnD  = new Date(row.returnDate);
+      const age = (returnD - purchase) / (365.25 * 24 * 3600 * 1000);
+      if (age > 0 && age < 20) {
+        const a     = Math.round(age * 10) / 10;
+        const color = a <= 2 ? '#00A851' : a <= EOL_YEARS ? '#F59E0B' : '#EF4444';
+        ageEl.textContent = a.toFixed(1);
+        ageEl.style.color = color;
+        ageEl.title       = a >= EOL_YEARS ? '⚠️ End of Life' : '';
+      }
+    }
+  }
+}
+
+function renderAgeChart() {
+  if (!ageResults.length) return;
+  document.getElementById('gsxResults').style.display = 'block';
+
+  const ages  = ageResults.map(r => r.ageYears);
+  const avg   = (ages.reduce((s, a) => s + a, 0) / ages.length).toFixed(1);
+  const min   = Math.min(...ages).toFixed(1);
+  const max   = Math.max(...ages).toFixed(1);
+  const eol   = ageResults.filter(r => r.ageYears >= EOL_YEARS);
+  const eolGrades = {};
+  eol.forEach(r => { eolGrades[r.grade || '?'] = (eolGrades[r.grade || '?'] || 0) + 1; });
+
+  document.getElementById('gsx-avgAge').textContent = avg;
+  document.getElementById('gsx-minAge').textContent = min;
+  document.getElementById('gsx-maxAge').textContent = max;
+  document.getElementById('gsx-count').textContent  = fmt(ageResults.length);
+
+  // EOL section
+  const eolEl = document.getElementById('gsxEolSection');
+  if (eolEl && eol.length) {
+    const gradeColors = GRADE_COLORS;
+    const gradeRows = Object.entries(eolGrades)
+      .sort((a, b) => b[1] - a[1])
+      .map(([g, c]) => `<span style="background:${(gradeColors[g]||'#6B7280')}22;color:${gradeColors[g]||'#6B7280'};font-weight:700;font-size:0.75rem;padding:3px 9px;border-radius:10px;margin:2px;">${g}: ${c}</span>`).join(' ');
+    eolEl.style.display = 'block';
+    document.getElementById('gsxEolCount').textContent  = eol.length;
+    document.getElementById('gsxEolPct').textContent    = ((eol.length / ageResults.length) * 100).toFixed(0) + '%';
+    document.getElementById('gsxEolGrades').innerHTML   = gradeRows;
+
+    // Top 5 EOL models
+    const modelMap = {};
+    eol.forEach(r => { modelMap[r.model||'Okänd'] = (modelMap[r.model||'Okänd'] || 0) + 1; });
+    const top = Object.entries(modelMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    document.getElementById('gsxEolModels').innerHTML = top
+      .map(([m, c]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-color);font-size:0.78rem;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;" title="${m}">${m}</span><strong>${c}</strong></div>`)
+      .join('');
+  } else if (eolEl) {
+    eolEl.style.display = eol.length ? 'block' : 'none';
+  }
+
+  // Histogram
+  const bucketLabels = ['0–1 år', '1–2 år', '2–3 år', '3–4 år', '4–5 år', '5+ år'];
+  const bucketCounts = [0, 0, 0, 0, 0, 0];
+  const bucketColors = ['#00A851','#00A851','#F59E0B','#F59E0B','#F59E0B','#EF4444'];
+  for (const y of ages) bucketCounts[Math.min(Math.floor(y), 5)]++;
+
+  destroyChart('chartAge');
+  const tc = textColor(), mc = mutedColor(), gc = gridColor();
+  charts['chartAge'] = new Chart(document.getElementById('chartAge'), {
+    type: 'bar',
+    data: {
+      labels: bucketLabels,
+      datasets: [{ data: bucketCounts, backgroundColor: bucketColors, borderRadius: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) + ' enheter' } },
+        title: { display: true, text: `Enhetsålder vid återlämning — snitt ${avg} år`, color: tc, font: { size: 13, weight: 'bold' } },
+      },
+      scales: {
+        x: { grid: { color: gc }, ticks: { color: tc, font: { size: 12 } } },
+        y: { grid: { color: gc }, ticks: { color: mc },
+          title: { display: true, text: 'Antal enheter', color: mc } }
+      }
+    }
+  });
+}
+
+
+// ── PPT Wizard ────────────────────────────────────────────────────────────────
+let wizardStep = 1;
+let wizardMf   = null;   // selected manufacturer
+let wizardPt   = null;   // selected product type
+let wizardOptions = {};  // cached options data
+
+async function openWizard() {
+  if (!currentFile) return;
+  wizardStep = 1; wizardMf = null; wizardPt = null;
+  updateWizardUI();
+  document.getElementById('pptWizardOverlay').classList.add('open');
+
+  // Load manufacturers
+  const res = await fetch(`/api/go-it-loop/options?file=${encodeURIComponent(currentFile)}`);
+  wizardOptions = await res.json();
+  renderWizardMfList();
+}
+
+function closeWizard() {
+  document.getElementById('pptWizardOverlay').classList.remove('open');
+}
+// Overlay click-to-close — lägg lyssnaren direkt på overlay-div istället (onclick-attribut)
+
+
+function renderWizardMfList() {
+  const list = document.getElementById('wizardMfList');
+  list.innerHTML = wizardOptions.manufacturers.map(m => `
+    <div class="wizard-option ${wizardMf === m.name ? 'selected' : ''}" onclick="selectWizardMf('${m.name.replace(/'/g,"\\'")}')">
+      <span class="wizard-option-name">${m.name}</span>
+      <span class="wizard-option-count">${fmt(m.count)} enheter</span>
+    </div>
+  `).join('');
+}
+
+function selectWizardMf(name) {
+  wizardMf = name;
+  document.querySelectorAll('#wizardMfList .wizard-option').forEach(el => {
+    el.classList.toggle('selected', el.querySelector('.wizard-option-name').textContent === name);
+  });
+  document.getElementById('wBtnNext').disabled = false;
+  document.getElementById('wBtnNext').textContent = 'Välj produkttyp →';
+}
+
+async function wizardNext() {
+  if (wizardStep === 1) {
+    if (!wizardMf) return;
+    wizardStep = 2;
+    updateWizardUI();
+    // Load product types for manufacturer
+    document.getElementById('wizardPtList').innerHTML = '<div class="empty-state" style="padding:20px;">Laddar…</div>';
+    const res = await fetch(`/api/go-it-loop/options?file=${encodeURIComponent(currentFile)}&manufacturer=${encodeURIComponent(wizardMf)}`);
+    const data = await res.json();
+    wizardOptions.productTypes = data.productTypes;
+    renderWizardPtList();
+
+  } else if (wizardStep === 2) {
+    if (!wizardPt) return;
+    wizardStep = 3;
+    updateWizardUI();
+    renderWizardSummary();
+  } else if (wizardStep === 3) {
+    await exportPpt(wizardMf, wizardPt);
+    closeWizard();
+  }
+}
+
+function wizardBack() {
+  if (wizardStep > 1) { wizardStep--; updateWizardUI(); }
+}
+
+function renderWizardPtList() {
+  const list = document.getElementById('wizardPtList');
+  list.innerHTML = wizardOptions.productTypes.map(pt => `
+    <div class="wizard-option ${wizardPt === pt.name ? 'selected' : ''}" onclick="selectWizardPt('${pt.name.replace(/'/g,"\\'")}')">
+      <span class="wizard-option-name">${pt.name}</span>
+      <span class="wizard-option-count">${fmt(pt.count)} enheter</span>
+    </div>
+  `).join('');
+}
+
+function selectWizardPt(name) {
+  wizardPt = name;
+  document.querySelectorAll('#wizardPtList .wizard-option').forEach(el => {
+    el.classList.toggle('selected', el.querySelector('.wizard-option-name').textContent === name);
+  });
+  document.getElementById('wBtnNext').disabled = false;
+}
+
+function renderWizardSummary() {
+  const f = getFilters();
+  const pt = wizardOptions.productTypes.find(p => p.name === wizardPt);
+  const mf = wizardOptions.manufacturers.find(m => m.name === wizardMf);
+  document.getElementById('wizardSummary').innerHTML = `
+    <div class="wizard-summary-row">
+      <span class="wizard-summary-label">Tillverkare</span>
+      <span class="wizard-summary-val">${wizardMf}</span>
+    </div>
+    <div class="wizard-summary-row">
+      <span class="wizard-summary-label">Produkttyp</span>
+      <span class="wizard-summary-val">${wizardPt}</span>
+    </div>
+    <div class="wizard-summary-row">
+      <span class="wizard-summary-label">Enheter i urval</span>
+      <span class="wizard-summary-val" style="color:var(--loop-blue)">${pt ? fmt(pt.count) : '–'}</span>
+    </div>
+    ${f.dateFrom || f.dateTo ? `<div class="wizard-summary-row">
+      <span class="wizard-summary-label">Datumintervall</span>
+      <span class="wizard-summary-val">${[f.dateFrom, f.dateTo].filter(Boolean).join(' – ')}</span>
+    </div>` : ''}
+    ${f.financeOnly ? `<div class="wizard-summary-row">
+      <span class="wizard-summary-label">Segment</span>
+      <span class="wizard-summary-val" style="color:var(--loop-blue)">💳 Finansiellt</span>
+    </div>` : ''}
+  `;
+}
+
+function updateWizardUI() {
+  // Steps indicator
+  ['wstep1','wstep2','wstep3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'wizard-step' + (i + 1 === wizardStep ? ' active' : i + 1 < wizardStep ? ' done' : '');
+    el.querySelector('.wizard-step-num').textContent = i + 1 < wizardStep ? '✓' : String(i + 1);
+  });
+  // Panes
+  ['wpane1','wpane2','wpane3'].forEach((id, i) => {
+    document.getElementById(id).style.display = i + 1 === wizardStep ? '' : 'none';
+  });
+  // Back button
+  document.getElementById('wBtnBack').style.display = wizardStep > 1 ? '' : 'none';
+  // Next button
+  const btn = document.getElementById('wBtnNext');
+  if (wizardStep === 1) {
+    btn.textContent = 'Välj produkttyp →';
+    btn.innerHTML   = 'Välj produkttyp →';
+    btn.disabled    = !wizardMf;
+  } else if (wizardStep === 2) {
+    btn.innerHTML = 'Förhandsgranska →';
+    btn.disabled  = !wizardPt;
+  } else {
+    btn.innerHTML = '⬇ Generera PPT';
+    btn.disabled  = false;
+  }
+  // Update step 2 label
+  if (wizardStep === 2 && wizardMf) {
+    document.getElementById('wstep2label').textContent = `Välj produkttyp för ${wizardMf}:`;
+  }
+}
+
+// ── PowerPoint export ─────────────────────────────────────────────────────────
+async function exportPpt(overrideMf, overridePt) {
+  if (!currentFile) return;
+  const btn = document.getElementById('exportPptBtn');
+  btn.textContent = '⏳ Genererar…';
+  btn.disabled = true;
+
+  const f = getFilters();
+  // Wizard overrides sidebar filters for mf+pt
+  const params = new URLSearchParams({
+    file: currentFile,
+    ...(overrideMf  ? { manufacturer: overrideMf }  : f.manufacturer ? { manufacturer: f.manufacturer } : {}),
+    ...(overridePt  ? { productType:  overridePt }   : f.productType  ? { productType:  f.productType  } : {}),
+    ...(f.grade        ? { grade:       f.grade       } : {}),
+    ...(f.outcome      ? { outcome:     f.outcome     } : {}),
+    ...(f.customer     ? { customer:    f.customer    } : {}),
+    ...(f.financeOnly  ? { financeOnly: f.financeOnly } : {}),
+    ...(f.dateFrom     ? { dateFrom:    f.dateFrom    } : {}),
+    ...(f.dateTo       ? { dateTo:      f.dateTo      } : {}),
+  });
+
+  try {
+    const res = await fetch('/api/go-it-loop/export-pptx?' + params);
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]
+      || `GoITLoop-Rapport-${new Date().toISOString().slice(0, 10)}.pptx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert('PPT-fel: ' + err.message);
+  } finally {
+    btn.textContent = '⬇ Exportera PPT';
+    btn.disabled = false;
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadFiles();
+</script>
+<!-- ── PPT WIZARD MODAL ── -->
+<div class="modal-overlay" id="pptWizardOverlay" onclick="if(event.target===this)closeWizard()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">⬇ Skapa PPT-rapport</div>
+      <button class="modal-close" onclick="closeWizard()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="wizard-steps">
+        <div class="wizard-step active" id="wstep1"><div class="wizard-step-num">1</div>Tillverkare</div>
+        <div class="wizard-step"        id="wstep2"><div class="wizard-step-num">2</div>Produkttyp</div>
+        <div class="wizard-step"        id="wstep3"><div class="wizard-step-num">3</div>Generera</div>
+      </div>
+
+      <!-- Step 1: Manufacturer -->
+      <div id="wpane1">
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">Välj tillverkare att analysera:</div>
+        <div class="wizard-options-list" id="wizardMfList">
+          <div class="empty-state" style="padding:20px;">Laddar…</div>
+        </div>
+      </div>
+
+      <!-- Step 2: Product type -->
+      <div id="wpane2" style="display:none;">
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;" id="wstep2label">Välj produkttyp:</div>
+        <div class="wizard-options-list" id="wizardPtList">
+          <div class="empty-state" style="padding:20px;">Laddar…</div>
+        </div>
+      </div>
+
+      <!-- Step 3: Confirm & generate -->
+      <div id="wpane3" style="display:none;">
+        <div class="wizard-summary" id="wizardSummary"></div>
+        <div style="font-size:0.78rem;color:var(--text-muted);">Rapporten genereras med aktuella datumfilter och övrigt från sidopanelen. GSX-enhetsålder inkluderas om du redan hämtat data.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="wBtnBack" style="display:none;" onclick="wizardBack()">← Tillbaka</button>
+      <button class="btn-secondary" onclick="closeWizard()">Avbryt</button>
+      <button class="btn-primary-modal" id="wBtnNext" disabled onclick="wizardNext()">
+        Välj produkttyp →
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/shared.js"></script>
+</body>
+</html>

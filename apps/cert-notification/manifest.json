@@ -1,0 +1,12 @@
+{
+  "id": "cert-notification",
+  "name": "Certifikat Notifieringar",
+  "icon": "🔐",
+  "color": "#008A00",
+  "description": "Övervaka och notifiera om certifikat som håller på att löpa ut via Microsoft Graph",
+  "navLabel": "Cert Notif",
+  "requiresBuild": true,
+  "buildDir": "cert-notification-app-ms/cert-tracker",
+  "buildTool": "vite",
+  "requires": ["graphToken"]
+}

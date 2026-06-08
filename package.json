@@ -1,0 +1,42 @@
+{
+  "name": "apple-gsx-lookup",
+  "version": "1.0.0",
+  "description": "Apple GSX device lookup tool",
+  "main": "server.js",
+  "bin": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build": "node scripts/build.js",
+    "build:quick": "pkg . --targets node18-macos-arm64,node18-macos-x64,node18-win-x64 --out-path dist",
+    "build:mac": "pkg . --targets node18-macos-arm64,node18-macos-x64 --out-path dist",
+    "build:win": "pkg . --targets node18-win-x64 --out-path dist",
+    "build:all": "pkg . --targets node18-macos-arm64,node18-macos-x64,node18-win-x64 --out-path dist"
+  },
+  "pkg": {
+    "targets": [
+      "node18-macos-arm64",
+      "node18-macos-x64",
+      "node18-win-x64"
+    ],
+    "scripts": [
+      "apps/**/*.js"
+    ],
+    "assets": [
+      "public/**/*",
+      "apps/**/*"
+    ],
+    "outputPath": "dist"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.3",
+    "pptxgenjs": "^4.0.1",
+    "swagger-ui-express": "^5.0.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^5.11.5"
+  }
+}

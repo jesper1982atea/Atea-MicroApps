@@ -1,0 +1,9 @@
+{
+  "id": "apple-sales",
+  "name": "Apple Sales Dashboard",
+  "icon": "📊",
+  "color": "#008A00",
+  "description": "Försäljningsdashboard för Apple – affär, skola och CRT-claims",
+  "navLabel": "Apple Sales",
+  "requires": ["graphToken"]
+}

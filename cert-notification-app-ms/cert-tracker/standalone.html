@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certifikat Hantering</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; background-color: #f5f5f5; padding: 20px; }
+        .app { max-width: 1400px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 30px; text-align: center; }
+        .upload-section { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px; text-align: center; }
+        .stats-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; border-left: 4px solid #007bff; }
+        .stat-card.warning { border-left-color: #dc3545; }
+        .stat-card.success { border-left-color: #28a745; }
+        .stat-card h3 { font-size: 0.9em; color: #666; margin-bottom: 10px; text-transform: uppercase; }
+        .stat-number { font-size: 3em; font-weight: bold; color: #333; }
+        .cert-table { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow-x: auto; margin-bottom: 30px; }
+        .cert-table h2 { margin-bottom: 15px; color: #333; }
+        .cert-table h3 { margin: 15px 0 10px; color: #666; font-size: 1.1em; }
+        table { width: 100%; border-collapse: collapse; }
+        thead { background-color: #f8f9fa; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dee2e6; }
+        th { font-weight: 600; color: #495057; }
+        tr:hover { background-color: #f8f9fa; }
+        .expandable-row { cursor: pointer; user-select: none; }
+        .expandable-row:hover { background-color: #e9ecef !important; }
+        .expand-icon { font-size: 0.8em; color: #6c757d; display: inline-block; width: 20px; }
+        .expanded-details { background-color: #f8f9fa; }
+        .expanded-details td { padding: 0 !important; border-bottom: none !important; }
+        .cert-details { padding: 15px 30px; background-color: white; margin: 10px; border-radius: 4px; border: 1px solid #dee2e6; }
+        .details-table { width: 100%; margin: 0; }
+        .details-table th { background-color: #f8f9fa; font-size: 0.9em; }
+        .details-table td { padding: 8px 12px !important; border-bottom: 1px solid #f0f0f0 !important; }
+        .expiring-row { background-color: #fff5f5; }
+        .expiring-soon { color: #dc3545; font-weight: 500; }
+        .email-section { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .email-section h2 { margin-bottom: 20px; color: #333; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #495057; }
+        .form-group small { display: block; margin-top: 5px; color: #6c757d; }
+        .form-group small a { color: #007bff; }
+        .token-input, .email-template { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 14px; }
+        .token-input { font-family: monospace; }
+        .email-template { resize: vertical; font-family: inherit; }
+        .send-button { background-color: #007bff; color: white; border: none; padding: 12px 30px; border-radius: 4px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .send-button:hover:not(:disabled) { background-color: #0056b3; }
+        .send-button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .success-message { background-color: #d4edda; color: #155724; padding: 15px; border-radius: 4px; margin-top: 20px; }
+        .no-data { text-align: center; padding: 40px; color: #6c757d; }
+        .error { background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 4px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState } = React;
+        
+        function App() {
+            const [expiringCerts, setExpiringCerts] = useState([]);
+            const [nextCerts, setNextCerts] = useState([]);
+            const [groupedCerts, setGroupedCerts] = useState({});
+            const [stats, setStats] = useState({ total: 0, expiring: 0, valid: 0 });
+            const [error, setError] = useState(null);
+            const [loading, setLoading] = useState(false);
+            const [accessToken, setAccessToken] = useState('');
+            const [emailTemplate, setEmailTemplate] = useState('Hej {name},\n\nDitt certifikat "{cert}" löper ut den {date} (om {days} dagar).\n\nVänligen förnya ditt certifikat i tid.\n\nMed vänlig hälsning');
+            const [sendingEmails, setSendingEmails] = useState(false);
+            const [emailStatus, setEmailStatus] = useState('');
+            const [testMode, setTestMode] = useState(true);
+            const [testEmail, setTestEmail] = useState('emil.abrink@atea.se');
+            const [expandedCerts, setExpandedCerts] = useState({});
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                setLoading(true);
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = new Uint8Array(event.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[sheetName];
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                        const { expiring, next, grouped, statistics } = parseExcelData(jsonData);
+                        setExpiringCerts(expiring);
+                        setNextCerts(next);
+                        setGroupedCerts(grouped);
+                        setStats(statistics);
+                        setError(null);
+                    } catch (err) {
+                        setError('Fel vid läsning av Excel-filen: ' + err.message);
+                    } finally {
+                        setLoading(false);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            };
+
+            const parseExcelData = (data) => {
+                if (!data || data.length < 2) return { expiring: [], next: [], grouped: {}, statistics: { total: 0, expiring: 0, valid: 0 } };
+
+                const headers = data[0];
+                const firstNameIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('firstname'));
+                const lastNameIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('lastname'));
+                const expirationIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('expiration'));
+                const trainingTitleIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('trainingtitle'));
+                const corpEmailIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('corpemail'));
+
+                if (expirationIndex === -1) {
+                    console.error('ExpirationDate column not found');
+                    return { expiring: [], next: [], grouped: {}, statistics: { total: 0, expiring: 0, valid: 0 } };
+                }
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const threeMonthsFromNow = new Date();
+                threeMonthsFromNow.setMonth(today.getMonth() + 3);
+
+                const expiring = [];
+                const future = [];
+                const grouped = {};
+                let totalCerts = 0;
+                let validCerts = 0;
+
+                const isSwedishEmail = (email) => {
+                    if (!email) return false;
+                    const emailLower = email.toLowerCase();
+                    return emailLower.includes('atea.se') || emailLower.includes('ateaonmicrosoft.com');
+                };
+
+                for (let i = 1; i < data.length; i++) {
+                    const row = data[i];
+                    if (!row || row.length === 0) continue;
+
+                    const corpEmail = corpEmailIndex !== -1 ? row[corpEmailIndex] : '';
+                    if (!isSwedishEmail(corpEmail)) continue;
+
+                    const firstName = firstNameIndex !== -1 ? row[firstNameIndex] : '';
+                    const lastName = lastNameIndex !== -1 ? row[lastNameIndex] : '';
+                    const name = `${firstName} ${lastName}`.trim();
+                    if (!name) continue;
+
+                    const dateValue = row[expirationIndex];
+                    const trainingTitle = trainingTitleIndex !== -1 ? row[trainingTitleIndex] : 'Certifikat';
+                    totalCerts++;
+
+                    if (!dateValue) continue;
+
+                    let certDate = null;
+                    if (typeof dateValue === 'number') {
+                        certDate = XLSX.SSF.parse_date_code(dateValue);
+                        certDate = new Date(certDate.y, certDate.m - 1, certDate.d);
+                    } else if (typeof dateValue === 'string') {
+                        certDate = new Date(dateValue);
+                    } else if (dateValue instanceof Date) {
+                        certDate = dateValue;
+                    }
+
+                    if (certDate && !isNaN(certDate.getTime())) {
+                        const daysUntilExpiry = Math.ceil((certDate - today) / (1000 * 60 * 60 * 24));
+                        const cert = {
+                            name: name,
+                            email: corpEmail || '',
+                            certType: trainingTitle || 'Certifikat',
+                            expiryDate: certDate,
+                            daysUntilExpiry: daysUntilExpiry
+                        };
+
+                        if (!grouped[trainingTitle]) {
+                            grouped[trainingTitle] = { total: 0, expiring: 0, certs: [], allCerts: [] };
+                        }
+                        grouped[trainingTitle].total++;
+                        grouped[trainingTitle].allCerts.push(cert);
+
+                        if (certDate >= today) {
+                            validCerts++;
+                            if (certDate <= threeMonthsFromNow) {
+                                expiring.push(cert);
+                                grouped[trainingTitle].expiring++;
+                                grouped[trainingTitle].certs.push(cert);
+                            } else {
+                                future.push(cert);
+                            }
+                        }
+                    }
+                }
+
+                expiring.sort((a, b) => a.expiryDate - b.expiryDate);
+                future.sort((a, b) => a.expiryDate - b.expiryDate);
+
+                return { 
+                    expiring, 
+                    next: future.slice(0, 10),
+                    grouped,
+                    statistics: {
+                        total: totalCerts,
+                        expiring: expiring.length,
+                        valid: validCerts
+                    }
+                };
+            };
+
+            const formatDate = (date) => {
+                return date.toLocaleDateString('sv-SE');
+            };
+
+            const toggleCertType = (certType) => {
+                setExpandedCerts(prev => ({
+                    ...prev,
+                    [certType]: !prev[certType]
+                }));
+            };
+
+            const sendEmails = async () => {
+                if (!accessToken) {
+                    setEmailStatus('Fel: Du måste ange en Access Token');
+                    return;
+                }
+
+                if (expiringCerts.length === 0) {
+                    setEmailStatus('Inga certifikat att skicka mail för');
+                    return;
+                }
+
+                if (testMode && !testEmail) {
+                    setEmailStatus('Fel: Ange en test-email adress');
+                    return;
+                }
+
+                setSendingEmails(true);
+                setEmailStatus('Skickar mail...');
+                let successCount = 0;
+                let failCount = 0;
+
+                for (const cert of expiringCerts) {
+                    if (!cert.email && !testMode) {
+                        failCount++;
+                        continue;
+                    }
+
+                    const recipientEmail = testMode ? testEmail : cert.email;
+                    const emailBody = emailTemplate
+                        .replace('{name}', cert.name)
+                        .replace('{cert}', cert.certType)
+                        .replace('{date}', formatDate(cert.expiryDate))
+                        .replace('{days}', cert.daysUntilExpiry);
+
+                    const testPrefix = testMode ? '[TEST] ' : '';
+                    const testNote = testMode ? `\n\n--- TESTMAIL ---\nOriginalmottagare: ${cert.email}\n` : '';
+
+                    try {
+                        const response = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${accessToken}`,
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                message: {
+                                    subject: `${testPrefix}Viktigt: Ditt certifikat ${cert.certType} löper snart ut`,
+                                    body: {
+                                        contentType: 'Text',
+                                        content: emailBody + testNote
+                                    },
+                                    toRecipients: [{
+                                        emailAddress: { address: recipientEmail }
+                                    }]
+                                }
+                            })
+                        });
+
+                        if (response.ok || response.status === 202) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    } catch (err) {
+                        failCount++;
+                    }
+                }
+
+                setSendingEmails(false);
+                const modeText = testMode ? ` (Testläge - alla mail till ${testEmail})` : '';
+                setEmailStatus(`Klart! Skickade ${successCount} mail. ${failCount} misslyckades.${modeText}`);
+            };
+
+            return (
+                <div className="app">
+                    <h1>Certifikat Hantering</h1>
+                    
+                    <div className="upload-section">
+                        <h2>Ladda upp Excel-fil</h2>
+                        <input type="file" accept=".xls,.xlsx" onChange={handleFileUpload} />
+                    </div>
+
+                    {loading && <div className="no-data">Läser Excel-fil...</div>}
+                    {error && <div className="error">{error}</div>}
+
+                    {!loading && !error && expiringCerts.length === 0 && nextCerts.length === 0 && Object.keys(groupedCerts).length === 0 && (
+                        <div className="no-data">Ladda upp en Excel-fil för att visa certifikat.</div>
+                    )}
+
+                    {(expiringCerts.length > 0 || nextCerts.length > 0 || Object.keys(groupedCerts).length > 0) && (
+                        <>
+                            <div className="stats-section">
+                                <div className="stat-card">
+                                    <h3>Totalt antal certifikat</h3>
+                                    <div className="stat-number">{stats.total}</div>
+                                </div>
+                                <div className="stat-card warning">
+                                    <h3>Löper ut inom 3 mån</h3>
+                                    <div className="stat-number">{stats.expiring}</div>
+                                </div>
+                                <div className="stat-card success">
+                                    <h3>Giltiga certifikat</h3>
+                                    <div className="stat-number">{stats.valid}</div>
+                                </div>
+                            </div>
+
+                            {Object.keys(groupedCerts).length > 0 && (
+                                <div className="cert-table">
+                                    <h2>Certifikat per typ</h2>
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th style={{width: '50px'}}></th>
+                                                <th>Certifikat typ</th>
+                                                <th>Totalt</th>
+                                                <th>Löper ut inom 3 mån</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {Object.entries(groupedCerts).sort((a, b) => b[1].expiring - a[1].expiring).map(([certType, data]) => (
+                                                <React.Fragment key={certType}>
+                                                    <tr className="expandable-row" onClick={() => toggleCertType(certType)}>
+                                                        <td><span className="expand-icon">{expandedCerts[certType] ? '▼' : '▶'}</span></td>
+                                                        <td>{certType}</td>
+                                                        <td>{data.total}</td>
+                                                        <td className={data.expiring > 0 ? 'expiring-soon' : ''}>{data.expiring}</td>
+                                                    </tr>
+                                                    {expandedCerts[certType] && data.allCerts.length > 0 && (
+                                                        <tr className="expanded-details">
+                                                            <td colSpan="4">
+                                                                <div className="cert-details">
+                                                                    <table className="details-table">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th>Namn</th>
+                                                                                <th>Email</th>
+                                                                                <th>Utgångsdatum</th>
+                                                                                <th>Dagar kvar</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            {data.allCerts.sort((a, b) => {
+                                                                                const aExpiring = a.daysUntilExpiry >= 0 && a.daysUntilExpiry <= 90;
+                                                                                const bExpiring = b.daysUntilExpiry >= 0 && b.daysUntilExpiry <= 90;
+                                                                                if (aExpiring && !bExpiring) return -1;
+                                                                                if (!aExpiring && bExpiring) return 1;
+                                                                                return a.expiryDate - b.expiryDate;
+                                                                            }).map((cert, idx) => {
+                                                                                const isExpiring = cert.daysUntilExpiry >= 0 && cert.daysUntilExpiry <= 90;
+                                                                                return (
+                                                                                    <tr key={idx} className={isExpiring ? 'expiring-row' : ''}>
+                                                                                        <td>{cert.name}</td>
+                                                                                        <td>{cert.email}</td>
+                                                                                        <td className={isExpiring ? 'expiring-soon' : ''}>{formatDate(cert.expiryDate)}</td>
+                                                                                        <td className={isExpiring ? 'expiring-soon' : ''}>{cert.daysUntilExpiry} dagar</td>
+                                                                                    </tr>
+                                                                                );
+                                                                            })}
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </React.Fragment>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {expiringCerts.length > 0 && (
+                                <>
+                                    <div className="cert-table">
+                                        <h2>⚠️ Certifikat som löper ut inom 3 månader</h2>
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Namn</th>
+                                                    <th>Email</th>
+                                                    <th>Certifikat</th>
+                                                    <th>Utgångsdatum</th>
+                                                    <th>Dagar kvar</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {expiringCerts.map((cert, index) => (
+                                                    <tr key={index}>
+                                                        <td>{cert.name}</td>
+                                                        <td>{cert.email}</td>
+                                                        <td>{cert.certType}</td>
+                                                        <td className="expiring-soon">{formatDate(cert.expiryDate)}</td>
+                                                        <td className="expiring-soon">{cert.daysUntilExpiry} dagar</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div className="email-section">
+                                        <h2>Skicka mail till alla</h2>
+                                        <div className="form-group">
+                                            <label>
+                                                <input type="checkbox" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} style={{marginRight: '8px'}} />
+                                                Testläge (skicka alla mail till en testadress)
+                                            </label>
+                                        </div>
+                                        {testMode && (
+                                            <div className="form-group">
+                                                <label>Test email adress:</label>
+                                                <input type="email" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} placeholder="emil.abrink@atea.se" className="token-input" />
+                                            </div>
+                                        )}
+                                        <div className="form-group">
+                                            <label>Microsoft Graph Access Token:</label>
+                                            <input type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="Klistra in din MS Graph access token här" className="token-input" />
+                                            <small>Hämta token från: <a href="https://developer.microsoft.com/en-us/graph/graph-explorer" target="_blank" rel="noopener noreferrer">Graph Explorer</a></small>
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Mail mall:</label>
+                                            <textarea value={emailTemplate} onChange={(e) => setEmailTemplate(e.target.value)} rows="6" className="email-template" />
+                                            <small>Använd: {'{name}'}, {'{cert}'}, {'{date}'}, {'{days}'}</small>
+                                        </div>
+                                        <button onClick={sendEmails} disabled={sendingEmails || !accessToken} className="send-button">
+                                            {sendingEmails ? 'Skickar...' : testMode ? `Skicka testmail (${expiringCerts.length} mail till ${testEmail})` : `Skicka mail till ${expiringCerts.length} personer`}
+                                        </button>
+                                        {emailStatus && (
+                                            <div className={emailStatus.includes('Fel') ? 'error' : 'success-message'}>{emailStatus}</div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+
+                            {expiringCerts.length === 0 && nextCerts.length > 0 && (
+                                <div className="cert-table">
+                                    <h2>✅ Inga certifikat löper ut inom 3 månader</h2>
+                                    <h3>Närmast att löpa ut:</h3>
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Namn</th>
+                                                <th>Email</th>
+                                                <th>Certifikat</th>
+                                                <th>Utgångsdatum</th>
+                                                <th>Dagar kvar</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {nextCerts.map((cert, index) => (
+                                                <tr key={index}>
+                                                    <td>{cert.name}</td>
+                                                    <td>{cert.email}</td>
+                                                    <td>{cert.certType}</td>
+                                                    <td>{formatDate(cert.expiryDate)}</td>
+                                                    <td>{cert.daysUntilExpiry} dagar</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>

@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple Sales Dashboard – Atea</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --atea-green:      #008A00;
+      --atea-green-lite: #7BC87A;
+      --atea-gray:       #737D85;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --atea-border:     #DDE1E0;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         white;
+      --apple:           #008A00;
+    }
+
+    [data-theme="dark"] {
+      --atea-bg:     #111318;
+      --atea-border: #2A2D38;
+      --text:        #E2E4E2;
+      --text-muted:  #8B929A;
+      --card-bg:     #1C1F28;
+    }
+    [data-theme="dark"] body   { background: #111318; }
+    [data-theme="dark"] .card  { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] header { background: #0D0F14; }
+    [data-theme="dark"] .file-row:hover { background: #252830; }
+    [data-theme="dark"] .file-row.active { background: rgba(0,138,0,0.1); border-color: var(--atea-green); }
+    [data-theme="dark"] table thead tr { background: #252830; }
+    [data-theme="dark"] table thead th { background: #252830; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr { border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr:hover { background: #252830; }
+    [data-theme="dark"] td { color: #E2E4E2; }
+    [data-theme="dark"] .stat-card { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .tab-btn { color: #8B929A; border-bottom-color: transparent; }
+    [data-theme="dark"] .tab-btn.active { color: var(--atea-green-lite); border-bottom-color: var(--atea-green-lite); }
+    [data-theme="dark"] .notice-bar { background: #1a2038; border-color: #2a3a58; color: #93b4e0; }
+    [data-theme="dark"] .section-label { color: #8B929A; border-color: #2A2D38; }
+    [data-theme="dark"] .empty-state { color: #8B929A; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--atea-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--atea-dark);
+      color: white;
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .atea-logo   { display: flex; align-items: center; text-decoration: none; }
+    .atea-logo img { height: 28px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+    .header-subtitle { font-size: 0.85rem; color: rgba(255,255,255,0.55); font-weight: 400; display: flex; align-items: center; gap: 5px; }
+    .header-nav { display: flex; align-items: center; gap: 4px; }
+    .nav-link { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.82rem; font-weight: 500; padding: 6px 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px; transition: all 0.15s; }
+    .nav-link:hover  { background: rgba(255,255,255,0.08); color: white; }
+    .nav-link.active { background: rgba(123,200,122,0.15); color: var(--atea-green-lite); }
+
+    /* ── LAYOUT ── */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 0;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--card-bg);
+      border-right: 1px solid var(--atea-border);
+      padding: 20px 0;
+      overflow-y: auto;
+    }
+    .sidebar-header {
+      padding: 0 16px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .section-label {
+      padding: 12px 16px 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      border-top: 1px solid var(--atea-border);
+      margin-top: 4px;
+    }
+    .section-label:first-of-type { border-top: none; margin-top: 0; }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: background 0.12s;
+      border-left: 2px solid transparent;
+    }
+    .file-row:hover { background: var(--atea-bg); }
+    .file-row.active { background: rgba(0,138,0,0.06); border-left-color: var(--atea-green); }
+    .file-row .file-icon { font-size: 1rem; flex-shrink: 0; }
+    .file-row .file-info { min-width: 0; }
+    .file-row .file-name { font-size: 0.82rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-row .file-meta { font-size: 0.72rem; color: var(--text-muted); }
+    .file-row.loading .file-name { opacity: 0.5; }
+
+    /* ── MAIN CONTENT ── */
+    .main-content { padding: 28px 32px; overflow: auto; }
+
+    /* ── NOTICE BAR ── */
+    .notice-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.82rem;
+      color: #1e40af;
+      margin-bottom: 24px;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .card-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1rem; font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .card-title-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--atea-green); flex-shrink: 0; }
+
+    /* ── STAT GRID ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
+    .stat-value { font-size: 1.4rem; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .stat-value.green { color: var(--atea-green); }
+    .stat-sub   { font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--atea-border); margin-bottom: 20px; }
+    .tab-btn {
+      padding: 9px 18px; font-size: 0.85rem; font-weight: 600;
+      border: none; border-bottom: 2px solid transparent;
+      background: none; cursor: pointer; color: var(--text-muted);
+      transition: color 0.15s, border-color 0.15s;
+      margin-bottom: -1px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--atea-green); border-bottom-color: var(--atea-green); }
+    [data-theme="dark"] .tab-btn.active { color: var(--atea-green-lite); border-bottom-color: var(--atea-green-lite); }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--atea-border); border-radius: 8px; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.8rem; }
+    thead tr { background: var(--atea-bg); }
+    thead th {
+      padding: 9px 12px; text-align: left;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted);
+      border-bottom: 1px solid var(--atea-border);
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--atea-border); transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--atea-bg); }
+    td { padding: 8px 12px; color: var(--text); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── PAGINATION ── */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 16px; font-size: 0.82rem; color: var(--text-muted);
+      flex-wrap: wrap; gap: 10px;
+    }
+    .page-btns { display: flex; gap: 6px; }
+    .page-btn {
+      padding: 5px 12px; border: 1px solid var(--atea-border); border-radius: 6px;
+      background: var(--card-bg); color: var(--text); font-size: 0.82rem;
+      cursor: pointer; transition: all 0.12s;
+    }
+    .page-btn:hover:not(:disabled) { background: var(--atea-bg); border-color: var(--atea-green); }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-btn.active { background: var(--atea-green); color: white; border-color: var(--atea-green); }
+
+    /* ── EMPTY / LOADING ── */
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+      color: var(--text-muted); font-size: 0.9rem;
+    }
+    .empty-state .big { font-size: 2.5rem; margin-bottom: 12px; }
+    .spinner {
+      display: inline-block; width: 18px; height: 18px;
+      border: 2px solid var(--atea-border); border-top-color: var(--atea-green);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .badge-sales  { background: rgba(0,138,0,0.1);  color: #166534; border: 1px solid rgba(0,138,0,0.25);  border-radius: 99px; padding: 2px 8px; font-size: 0.7rem; font-weight: 700; }
+    .badge-skola  { background: rgba(29,111,164,0.1); color: #1D6FA4; border: 1px solid rgba(29,111,164,0.25); border-radius: 99px; padding: 2px 8px; font-size: 0.7rem; font-weight: 700; }
+    .badge-crt    { background: rgba(124,58,237,0.1); color: #6d28d9; border: 1px solid rgba(124,58,237,0.25); border-radius: 99px; padding: 2px 8px; font-size: 0.7rem; font-weight: 700; }
+
+    @media (max-width: 768px) {
+      .app-layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--atea-border); max-height: 240px; }
+      .main-content { padding: 20px 16px; }
+    }
+
+    /* ── OVERVIEW ── */
+    .overview-nav {
+      display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .overview-nav-group {
+      display: flex; gap: 4px; background: var(--atea-bg); padding: 3px; border-radius: 8px; border: 1px solid var(--atea-border);
+    }
+    .overview-nav-btn {
+      padding: 6px 14px; border-radius: 6px; border: none;
+      background: transparent; color: var(--text-muted); font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .overview-nav-btn:hover { color: var(--text); background: rgba(0,0,0,0.05); }
+    .overview-nav-btn.active { background: var(--card-bg); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    [data-theme="dark"] .overview-nav-btn.active { background: #252830; }
+
+    .chart-container { position: relative; height: 320px; }
+
+    .yoy-up   { color: #16a34a; font-weight: 700; }
+    .yoy-down { color: #dc2626; font-weight: 700; }
+    .yoy-flat { color: var(--text-muted); }
+
+    .overview-table { font-size: 0.82rem; }
+    .overview-table thead th { font-size: 0.72rem; }
+    .overview-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .overview-table th.num { text-align: right; }
+    .overview-table tr.total-row td {
+      font-weight: 700; background: rgba(0,138,0,0.04); border-top: 2px solid rgba(0,138,0,0.2);
+    }
+    [data-theme="dark"] .overview-table tr.total-row td { background: rgba(0,138,0,0.08); }
+    .year-filter {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; align-items: center;
+    }
+    .year-filter-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); margin-right: 4px;
+    }
+    .year-pill {
+      padding: 4px 12px; border-radius: 99px; border: 1px solid var(--atea-border);
+      background: var(--card-bg); color: var(--text-muted); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; transition: all 0.12s; user-select: none;
+    }
+    .year-pill:hover { border-color: var(--atea-green); color: var(--text); }
+    .year-pill.active { background: var(--atea-green); color: white; border-color: var(--atea-green); }
+    [data-theme="dark"] .year-pill.active { background: var(--atea-green); }
+    .year-pill-all {
+      padding: 4px 12px; border-radius: 99px; border: 1px solid var(--atea-border);
+      background: transparent; color: var(--text-muted); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; transition: all 0.12s;
+    }
+    .year-pill-all:hover { color: var(--text); border-color: var(--atea-green); }
+      padding: 8px 16px 8px;
+      font-size: 0.78rem; font-weight: 600;
+      color: var(--atea-green);
+      cursor: pointer; border-left: 2px solid transparent;
+      border-bottom: 1px solid var(--atea-border);
+      margin-bottom: 4px;
+      display: flex; align-items: center; gap: 6px;
+      transition: background 0.12s;
+    }
+    .sidebar-overview:hover { background: var(--atea-bg); }
+    .sidebar-overview.active { border-left-color: var(--atea-green); background: rgba(0,138,0,0.06); }
+    [data-theme="dark"] .sidebar-overview:hover { background: #252830; }
+    [data-theme="dark"] .sidebar-overview.active { background: rgba(0,138,0,0.1); }
+
+    /* Category filter */
+    .cat-filter { margin: 8px 0 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .cat-filter-label { font-size: 0.78rem; color: var(--atea-muted); font-weight: 600; margin-right: 2px; }
+    .cat-pill {
+      font-size: 0.73rem; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid var(--atea-border); background: var(--atea-card); color: var(--atea-text);
+      transition: all 0.15s; white-space: nowrap; font-weight: 500;
+    }
+    .cat-pill:hover { background: var(--atea-bg); border-color: var(--atea-green); color: var(--atea-green); transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .cat-pill:active { transform: translateY(0); }
+    .cat-pill.active { background: var(--atea-green); border-color: var(--atea-green); color: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,138,0,0.3); }
+    .cat-pill.active:hover { opacity: 0.85; }
+    .cat-pill.group-pill { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700; }
+    .cat-pill.group-pill.active { background: #1d4ed8; border-color: #1d4ed8; }
+    .cat-pill-all { font-size: 0.73rem; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid var(--atea-border); background: var(--atea-card); color: var(--atea-muted);
+      font-weight: 700; transition: all 0.15s; white-space: nowrap; }
+    .cat-pill-all:hover { background: var(--atea-bg); border-color: var(--atea-muted); }
+    .cat-pill-all.active { background: var(--atea-green); border-color: var(--atea-green); color: #fff; box-shadow: 0 1px 3px rgba(0,138,0,0.3); }
+
+    /* Group editor */
+    .cat-group-editor { margin-top: 8px; }
+    .cat-group-editor-toggle { font-size: 0.75rem; color: var(--atea-muted); cursor: pointer; user-select: none; }
+    .cat-group-editor-toggle:hover { color: var(--atea-text); }
+    .cat-group-form { background: var(--atea-card); border: 1px solid var(--atea-border); border-radius: 8px;
+      padding: 12px; margin-top: 6px; display: none; }
+    .cat-group-form.open { display: block; }
+    .cat-group-form input[type=text] {
+      font-size: 0.82rem; padding: 5px 8px; border: 1px solid var(--atea-border); border-radius: 6px;
+      background: var(--atea-bg); color: var(--atea-text); width: 100%; box-sizing: border-box; margin-bottom: 8px;
+    }
+    .cat-checkboxes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; max-height: 220px; overflow-y: auto; margin-bottom: 8px; }
+    .cat-checkboxes label { font-size: 0.73rem; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .cat-group-save-btn { font-size: 0.78rem; padding: 4px 14px; background: var(--atea-green); color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .cat-group-save-btn:hover { background: #006800; }
+    .cat-group-delete { font-size: 0.72rem; background: none; border: none; color: var(--atea-muted); cursor: pointer; margin-left: 4px; }
+    .cat-group-delete:hover { color: #e53e3e; }
+    .existing-groups { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .existing-group-tag { font-size: 0.73rem; padding: 2px 8px; background: #2563eb22; border: 1px solid #2563eb66;
+      border-radius: 20px; color: #2563eb; display: flex; align-items: center; gap: 4px; }
+    [data-theme="dark"] .existing-group-tag { color: #93c5fd; border-color: #93c5fd66; }
+
+    /* Program (CRT) filter */
+    .prog-pill {
+      font-size: 0.73rem; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid #d97706; background: var(--atea-card); color: #b45309;
+      transition: all 0.15s; white-space: nowrap; font-weight: 500;
+    }
+    .prog-pill:hover { background: #fef3c7; border-color: #b45309; color: #92400e; transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .prog-pill:active { transform: translateY(0); }
+    .prog-pill.active { background: #d97706; border-color: #d97706; color: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(217,119,6,0.4); }
+    .prog-pill.active:hover { background: #b45309; border-color: #b45309; }
+    .prog-pill.group-pill { background: #b45309; border-color: #b45309; color: #fff; font-weight: 700; }
+    .prog-pill.group-pill.active { background: #92400e; border-color: #92400e; }
+    .prog-pill-all {
+      font-size: 0.73rem; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid var(--atea-border); background: var(--atea-card); color: var(--atea-muted);
+      font-weight: 700; transition: all 0.15s; white-space: nowrap;
+    }
+    .prog-pill-all:hover { background: var(--atea-bg); border-color: var(--atea-muted); }
+    .prog-pill-all.active { background: #d97706; border-color: #d97706; color: #fff; box-shadow: 0 1px 3px rgba(217,119,6,0.4); }
+    [data-theme="dark"] .prog-pill { color: #fbbf24; border-color: #fbbf24; background: transparent; }
+    [data-theme="dark"] .prog-pill:hover { background: rgba(251,191,36,0.12); }
+    [data-theme="dark"] .prog-pill.active { background: #d97706; color: #fff; border-color: #d97706; }
+
+    /* CRT overview section */
+    .crt-section { border: 1px solid #fde68a; border-radius: 10px; padding: 16px; background: rgba(251,191,36,0.04); margin-bottom: 20px; }
+    [data-theme="dark"] .crt-section { border-color: #92400e; background: rgba(180,83,9,0.07); }
+    .crt-section .card-title { color: #b45309; }
+    [data-theme="dark"] .crt-section .card-title { color: #fbbf24; }
+    .badge-crt-prog { display: inline-block; font-size: 0.68rem; padding: 1px 7px; border-radius: 20px;
+      background: #fde68a; color: #92400e; font-weight: 600; }
+    [data-theme="dark"] .badge-crt-prog { background: #92400e44; color: #fbbf24; }
+
+    /* Forecast view */
+    .sidebar-forecast { cursor:pointer; padding: 10px 16px; font-size: 0.85rem; font-weight: 600;
+      border-left: 3px solid transparent; border-bottom: 1px solid var(--atea-border);
+      margin-bottom: 4px; display: flex; align-items: center; gap: 6px; transition: background 0.12s; }
+    .sidebar-forecast:hover { background: var(--atea-bg); }
+    .sidebar-forecast.active { border-left-color: #7c3aed; background: rgba(124,58,237,0.06); }
+    [data-theme="dark"] .sidebar-forecast.active { background: rgba(124,58,237,0.1); }
+
+    .fc-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px;
+      background: var(--atea-card); border: 1px solid var(--atea-border); border-radius: 8px; padding: 12px 16px; }
+    .fc-control-group { display: flex; align-items: center; gap: 8px; }
+    .fc-control-label { font-size: 0.78rem; font-weight: 600; color: var(--atea-muted); white-space: nowrap; }
+    .fc-input { font-size: 0.82rem; padding: 4px 8px; border: 1px solid var(--atea-border); border-radius: 6px;
+      background: var(--atea-bg); color: var(--atea-text); width: 70px; text-align: center; }
+    .fc-select { font-size: 0.82rem; padding: 4px 8px; border: 1px solid var(--atea-border); border-radius: 6px;
+      background: var(--atea-bg); color: var(--atea-text); cursor: pointer; }
+    .fc-pc-pill {
+      font-size: 0.73rem; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid #7c3aed; color: #7c3aed; background: var(--atea-card);
+      transition: all 0.15s; white-space: nowrap; font-weight: 500;
+    }
+    .fc-pc-pill:hover { background: #f5f3ff; border-color: #6d28d9; color: #6d28d9; transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .fc-pc-pill:active { transform: translateY(0); }
+    .fc-pc-pill.active { background: #7c3aed; border-color: #7c3aed; color: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(124,58,237,0.4); }
+    .fc-pc-pill.active:hover { background: #6d28d9; border-color: #6d28d9; }
+    [data-theme="dark"] .fc-pc-pill { color: #a78bfa; border-color: #a78bfa; background: transparent; }
+    [data-theme="dark"] .fc-pc-pill:hover { background: rgba(167,139,250,0.12); }
+    [data-theme="dark"] .fc-pc-pill.active { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+    .fc-pc-pill-all {
+      font-size: 0.73rem; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid var(--atea-border); color: var(--atea-muted); background: var(--atea-card);
+      font-weight: 700; transition: all 0.15s; white-space: nowrap;
+    }
+    .fc-pc-pill-all:hover { background: var(--atea-bg); border-color: var(--atea-muted); }
+    .fc-pc-pill-all.active { background: #7c3aed; border-color: #7c3aed; color: #fff; box-shadow: 0 1px 3px rgba(124,58,237,0.4); }
+
+    .fc-badge-actual { display:inline-block; font-size:0.68rem; padding:1px 6px; border-radius:4px; background:#e0f2fe; color:#0369a1; }
+    .fc-badge-fc     { display:inline-block; font-size:0.68rem; padding:1px 6px; border-radius:4px; background:#f3e8ff; color:#7c3aed; font-style:italic; }
+    [data-theme="dark"] .fc-badge-actual { background:#0369a133; color:#7dd3fc; }
+    [data-theme="dark"] .fc-badge-fc     { background:#7c3aed22; color:#c4b5fd; }
+
+    .fc-trend-up   { color: #16a34a; font-size:0.82rem; }
+    .fc-trend-down { color: #dc2626; font-size:0.82rem; }
+    .fc-trend-flat { color: var(--atea-muted); font-size:0.82rem; }
+
+    .fc-section-title { font-size:0.9rem; font-weight:700; margin:20px 0 10px; display:flex; align-items:center; gap:8px; }
+
+    .fc-export-btn {
+      font-size: 0.82rem; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+      border: 1.5px solid #16a34a; background: #f0fdf4; color: #16a34a;
+      font-weight: 600; transition: all 0.15s; white-space: nowrap;
+    }
+    .fc-export-btn:hover { background: #16a34a; color: #fff; box-shadow: 0 2px 6px rgba(22,163,74,0.3); }
+    .fc-export-btn:active { transform: scale(0.97); }
+    [data-theme="dark"] .fc-export-btn { background: rgba(22,163,74,0.1); color: #4ade80; border-color: #4ade80; }
+    [data-theme="dark"] .fc-export-btn:hover { background: #16a34a; color: #fff; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/"><img src="/atea.png" alt="Atea" /></a>
+    <div class="header-divider"></div>
+    <span class="header-subtitle">📊 Apple Sales Dashboard</span>
+  </div>
+  <nav class="header-nav" id="appNav"></nav>
+  <div style="display:flex;align-items:center;gap:6px;margin-left:16px">
+    <button onclick="window.toggleTheme()" title="Växla tema"
+      style="background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:6px;font-size:1rem;color:rgba(255,255,255,0.7);transition:all 0.15s;line-height:1"
+      onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'"
+      id="themeToggleBtn">🌙</button>
+    <div style="display:flex;align-items:center;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden">
+      <button onclick="window.applyLang('sv')" id="langBtnSv"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">SV</button>
+      <button onclick="window.applyLang('en')" id="langBtnEn"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">EN</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── LOGIN WALL ─────────────────────────────────────────────────────── -->
+<div id="loginWall" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);align-items:center;justify-content:center">
+  <div style="background:var(--card-bg,#fff);border-radius:16px;padding:40px 48px;max-width:480px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+    <div style="font-size:3rem;margin-bottom:12px">🔐</div>
+    <h2 style="margin:0 0 10px;font-size:1.3rem;color:var(--text-primary,#111)">Inloggning krävs</h2>
+    <p style="margin:0 0 24px;color:var(--text-muted,#666);font-size:0.95rem;line-height:1.5">
+      Apple Sales Dashboard hämtar data direkt från OneDrive.<br>
+      Du behöver ett giltigt <strong>Graph-token</strong> för att fortsätta.
+    </p>
+    <a href="/app/admin/" style="display:inline-block;padding:11px 28px;background:var(--atea-blue,#0066cc);color:#fff;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.95rem">
+      Öppna Inställningar →
+    </a>
+  </div>
+</div>
+
+<div class="app-layout">
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">Datafiler</div>
+    <div id="fileList"><div style="padding:12px 16px;font-size:0.8rem;color:var(--text-muted)"><span class="spinner"></span>Laddar...</div></div>
+    <div style="padding:10px 12px;border-top:1px solid var(--border)">
+      <button id="refreshBtn" onclick="refreshData()"
+        style="width:100%;padding:7px 10px;border-radius:7px;border:1.5px solid var(--atea-blue);background:var(--atea-blue);color:#fff;cursor:pointer;font-size:0.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px">
+        🔄 Uppdatera från OneDrive
+      </button>
+      <div id="refreshStatus" style="font-size:0.72rem;margin-top:6px;color:var(--text-muted);text-align:center"></div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main-content">
+    <div class="notice-bar" id="noticeBar" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span id="noticeBarText">Data hämtas direkt från OneDrive.</span>
+    </div>
+
+    <div id="mainContent">
+      <div class="empty-state">
+        <div class="big">📊</div>
+        <div style="font-size:1rem;font-weight:600;margin-bottom:6px">Laddar årsöversikt…</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/shared.js"></script>
+<script>
+(function () {
+  // ── State ─────────────────────────────────────────────────────────────────
+  let allFiles   = { sales: [], crt: [] };
+  let activeFile = null;
+  let activeTab  = 'overview';
+  let page       = 1;
+  const PAGE_SIZE = 100;
+
+  // ── Format helpers ────────────────────────────────────────────────────────
+  function fmtNum(n) {
+    if (n == null || isNaN(n)) return '–';
+    return Math.round(n).toLocaleString('sv-SE');
+  }
+  function fmtSEK(n) {
+    if (n == null || isNaN(n)) return '–';
+    return Math.round(n).toLocaleString('sv-SE') + ' kr';
+  }
+  function fmtDate(s) {
+    return s ? String(s).slice(0, 10) : '–';
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Login wall ────────────────────────────────────────────────────────────
+  function showLoginWall(show) {
+    const wall = document.getElementById('loginWall');
+    wall.style.display = show ? 'flex' : 'none';
+  }
+
+  // ── Sidebar: build file list ──────────────────────────────────────────────
+  async function loadFileList() {
+    try {
+      const res  = await fetch('/api/apple-sales/files');
+      const data = await res.json();
+      if (data.noToken) {
+        showLoginWall(true);
+        document.getElementById('fileList').innerHTML =
+          '<div style="padding:12px 16px;font-size:0.8rem;color:#b45309">🔐 Logga in för att se filer</div>';
+        return;
+      }
+      showLoginWall(false);
+      allFiles = data;
+      renderSidebar();
+      loadOverview();
+    } catch (e) {
+      document.getElementById('fileList').innerHTML =
+        '<div style="padding:12px 16px;color:#b91c1c;font-size:0.8rem">⚠ ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderSidebar() {
+    const salesFiles = allFiles.sales || [];
+    const crtFiles   = allFiles.crt   || [];
+
+    const overviewActive  = !activeFile && currentView === 'overview';
+    const crtOvActive     = currentView === 'crt-overview';
+    const forecastActive  = currentView === 'forecast';
+    let html = `<div class="sidebar-overview${overviewActive ? ' active' : ''}" id="sidebarOverview" onclick="showOverview()">📊 Årsöversikt</div>`;
+    html += `<div class="sidebar-overview${crtOvActive ? ' active' : ''}" id="sidebarCrtOv" onclick="showCrtOverview()" style="padding-left:28px;font-size:0.82rem">🏷 CRT Årsöversikt</div>`;
+    const combActive = currentView === 'combined';
+    html += `<div class="sidebar-overview${combActive?' active':''}" id="sidebarCombined" onclick="showCombined()" style="padding-left:28px;font-size:0.82rem">📈 Kombinerad vy</div>`;
+    html += `<div class="sidebar-forecast${forecastActive ? ' active' : ''}" id="sidebarForecast" onclick="showForecast()">🔮 Forecast</div>`;
+
+    if (salesFiles.length) {
+      const business = salesFiles.filter(f => f.type === 'sales');
+      const skola    = salesFiles.filter(f => f.type === 'skola');
+
+      if (business.length) {
+        html += '<div class="section-label">🍎 Apple Sales – Business</div>';
+        business.reverse().forEach(f => { html += fileRowHtml(f); });
+      }
+      if (skola.length) {
+        html += '<div class="section-label">🎒 Apple Sales – Skola</div>';
+        skola.reverse().forEach(f => { html += fileRowHtml(f); });
+      }
+    }
+
+    if (crtFiles.length) {
+      html += '<div class="section-label">🏷 CRT Claims</div>';
+      crtFiles.slice().reverse().forEach(f => { html += fileRowHtml(f); });
+    }
+
+    if (!html) html = '<div style="padding:12px 16px;font-size:0.8rem;color:var(--text-muted)">Inga filer hittades.</div>';
+    document.getElementById('fileList').innerHTML = html;
+
+    document.querySelectorAll('.file-row').forEach(el => {
+      el.addEventListener('click', () => {
+        const name = el.dataset.name;
+        const type = el.dataset.type;
+        selectFile(name, type);
+      });
+    });
+  }
+
+  function fileRowHtml(f) {
+    const badgeClass = f.type === 'crt' ? 'badge-crt' : f.type === 'skola' ? 'badge-skola' : 'badge-sales';
+    const badgeLabel = f.type === 'crt' ? 'CRT' : f.type === 'skola' ? 'Skola' : 'Sales';
+    const isActive   = activeFile && activeFile.name === f.name;
+    return `<div class="file-row${isActive ? ' active' : ''}" data-name="${esc(f.name)}" data-type="${esc(f.type)}">
+      <span class="file-icon">📄</span>
+      <div class="file-info">
+        <div class="file-name">${esc(f.name)}</div>
+        <div class="file-meta"><span class="${badgeClass}">${badgeLabel}</span> ${f.year || ''}</div>
+      </div>
+    </div>`;
+  }
+
+  // ── Select file → load summary ────────────────────────────────────────────
+  async function selectFile(name, type) {
+    activeFile = { name, type };
+    activeTab  = 'overview';
+    page       = 1;
+    renderSidebar();
+    const so = document.getElementById('sidebarOverview');
+    if (so) so.classList.remove('active');
+
+    const mc = document.getElementById('mainContent');
+    mc.innerHTML = '<div class="empty-state"><span class="spinner"></span> Laddar ' + esc(name) + '…</div>';
+
+    try {
+      const res  = await fetch(`/api/apple-sales/summary?file=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderFilePage(data);
+    } catch (e) {
+      mc.innerHTML = '<div class="empty-state" style="color:#b91c1c">⚠ ' + esc(e.message) + '</div>';
+    }
+  }
+
+  // ── Render file page ──────────────────────────────────────────────────────
+  function renderFilePage(info) {
+    const { file, type, year, meta } = info;
+
+    let statsHtml = '';
+    if (type === 'crt') {
+      statsHtml = `
+        <div class="stat-card"><div class="stat-label">Antal claims</div><div class="stat-value">${fmtNum(meta.rowCount)}</div></div>
+        <div class="stat-card"><div class="stat-label">Total pris (SEK)</div><div class="stat-value green">${fmtSEK(meta.totalPriceSEK)}</div></div>
+        <div class="stat-card"><div class="stat-label">Total rebate (SEK)</div><div class="stat-value">${fmtSEK(meta.totalRelateSEK)}</div></div>
+        <div class="stat-card"><div class="stat-label">Period</div><div class="stat-value" style="font-size:0.95rem">${fmtDate(meta.dateFrom)}</div><div class="stat-sub">→ ${fmtDate(meta.dateTo)}</div></div>
+        <div class="stat-card"><div class="stat-label">Produktklasser</div><div class="stat-value">${meta.productClasses ? meta.productClasses.length : '–'}</div></div>
+        <div class="stat-card"><div class="stat-label">Program</div><div class="stat-value">${meta.programs ? meta.programs.length : '–'}</div></div>`;
+    } else {
+      statsHtml = `
+        <div class="stat-card"><div class="stat-label">Antal rader</div><div class="stat-value">${fmtNum(meta.rowCount)}</div></div>
+        <div class="stat-card"><div class="stat-label">Omsättning (SEK)</div><div class="stat-value green">${fmtSEK(meta.totalRevenueSEK)}</div></div>
+        <div class="stat-card"><div class="stat-label">Täckningsbidrag (SEK)</div><div class="stat-value">${fmtSEK(meta.totalMarginSEK)}</div></div>
+        <div class="stat-card"><div class="stat-label">Antal sålda</div><div class="stat-value">${fmtNum(meta.totalQty)}</div></div>
+        <div class="stat-card"><div class="stat-label">Unika kunder</div><div class="stat-value">${fmtNum(meta.customers)}</div></div>
+        <div class="stat-card"><div class="stat-label">Period</div><div class="stat-value" style="font-size:0.95rem">${fmtDate(meta.dateFrom)}</div><div class="stat-sub">→ ${fmtDate(meta.dateTo)}</div></div>`;
+    }
+
+    const typeBadge = type === 'crt'
+      ? '<span class="badge-crt">CRT Claims</span>'
+      : type === 'skola'
+        ? '<span class="badge-skola">Apple Sales – Skola</span>'
+        : '<span class="badge-sales">Apple Sales – Business</span>';
+
+    document.getElementById('mainContent').innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <h1 style="font-size:1.25rem;font-weight:700">${esc(file)}</h1>
+        ${typeBadge}
+      </div>
+
+      <div class="stat-grid">${statsHtml}</div>
+
+      ${type === 'crt' && meta.programs && meta.programs.length ? `
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title"><div class="card-title-dot"></div>Program i filen</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${meta.programs.map(p => `<span style="background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.2);border-radius:6px;padding:3px 10px;font-size:0.78rem;color:#6d28d9">${esc(p)}</span>`).join('')}
+        </div>
+      </div>` : ''}
+
+      ${type !== 'crt' && meta.productGroups && meta.productGroups.length ? `
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title"><div class="card-title-dot"></div>Produktgrupper</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${meta.productGroups.map(p => `<span style="background:rgba(0,138,0,0.07);border:1px solid rgba(0,138,0,0.2);border-radius:6px;padding:3px 10px;font-size:0.78rem;color:#166534">${esc(p)}</span>`).join('')}
+        </div>
+      </div>` : ''}
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-data" onclick="switchTab('data')">📋 Datavy</button>
+        </div>
+        <div id="tabContent">
+          <div class="empty-state"><span class="spinner"></span> Laddar data...</div>
+        </div>
+      </div>`;
+
+    loadDataTab();
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    page = 1;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.id === 'tab-' + tab));
+    if (tab === 'data') loadDataTab();
+  }
+
+  // ── Data tab ──────────────────────────────────────────────────────────────
+  async function loadDataTab() {
+    const tc = document.getElementById('tabContent');
+    if (!tc) return;
+    tc.innerHTML = '<div class="empty-state"><span class="spinner"></span> Laddar rader…</div>';
+
+    try {
+      const url = `/api/apple-sales/data?file=${encodeURIComponent(activeFile.name)}&type=${encodeURIComponent(activeFile.type)}&page=${page}&limit=${PAGE_SIZE}`;
+      const res  = await fetch(url);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderDataTable(data);
+    } catch (e) {
+      tc.innerHTML = '<div class="empty-state" style="color:#b91c1c">⚠ ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderDataTable(data) {
+    const { headers, rows, pagination } = data;
+
+    // Pick key columns to display (avoid showing all ~45 columns)
+    const keyColsSales = ['Fakturans Bokföringsdatum','Verifikationsnr','Ordernr','CustomerName','Artikelnr','Artikelbenämning','Under produktgrupp','Antal','Radbelopp\n(SEK)','TB\n(SEK)'];
+    const keyColsCrt   = ['Invoice Date','Claim ID','Invoice Number','Program','Product Class','Product Description','Quantity','Total Price (LC)','Total Rebate (LC)','Claim Status','Customer Name'];
+
+    const keyCols   = data.type === 'crt' ? keyColsCrt : keyColsSales;
+    const dispCols  = headers.filter(h => keyCols.includes(h));
+    // Fallback: show first 12 columns if nothing matches
+    const cols      = dispCols.length ? dispCols : headers.slice(0, 12);
+
+    const { page: p, pages, total, limit } = pagination;
+    const from = (p - 1) * limit + 1;
+    const to   = Math.min(p * limit, total);
+
+    let html = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div style="font-size:0.82rem;color:var(--text-muted)">Visar rad <strong>${fmtNum(from)}–${fmtNum(to)}</strong> av <strong>${fmtNum(total)}</strong></div>
+        <div style="font-size:0.75rem;color:var(--text-muted)">Nyckelkolumner visas – välj Exportera för fullständig data</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>${cols.map(h => `<th title="${esc(h)}">${esc(h.replace('\n', ' '))}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${rows.map(row => `<tr>${cols.map(c => `<td title="${esc(row[c])}">${esc(row[c])}</td>`).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+
+    // Pagination
+    html += `<div class="pagination">
+      <div class="page-btns">
+        <button class="page-btn" ${p <= 1 ? 'disabled' : ''} onclick="goPage(1)">«</button>
+        <button class="page-btn" ${p <= 1 ? 'disabled' : ''} onclick="goPage(${p - 1})">‹</button>`;
+
+    const start = Math.max(1, p - 2), end = Math.min(pages, p + 2);
+    for (let i = start; i <= end; i++) {
+      html += `<button class="page-btn${i === p ? ' active' : ''}" onclick="goPage(${i})">${i}</button>`;
+    }
+    html += `
+        <button class="page-btn" ${p >= pages ? 'disabled' : ''} onclick="goPage(${p + 1})">›</button>
+        <button class="page-btn" ${p >= pages ? 'disabled' : ''} onclick="goPage(${pages})">»</button>
+      </div>
+      <div>Sida ${p} av ${fmtNum(pages)}</div>
+    </div>`;
+
+    document.getElementById('tabContent').innerHTML = html;
+  }
+
+  // ── Årsöversikt ───────────────────────────────────────────────────────────
+  let currentView   = 'overview'; // 'overview' | 'crt-overview' | 'forecast'
+  let overviewChart = null;
+  let crtOvChart    = null;
+  let crtOvMetric   = 'qty';    // 'qty' | 'revenue' | 'rebate'
+  let crtSelectedPC = new Set(); // empty = alla produktklasser
+  let combMetric    = 'qty';    // 'qty' | 'revenue'
+  let combChart     = null;
+  let productMaps   = JSON.parse(localStorage.getItem('apple-sales-product-maps') || '[]');
+  // productMaps: [{ name: 'Mac', salesCats: ['Notebook computers', ...], crtPCs: ['Mac'] }]
+  let activeMapIdx  = null; // null = manual filters
+  let overviewData      = null;
+  let fiscalOverviewData = null;   // cached fiscal year data
+  let fiscalYearMode    = false;   // false = calendar, true = Apple FY (Oct–Sep)
+  let quarterlyData = null;
+  let ovPeriod      = 'year';    // 'year' | 'quarter'
+  let ovMetric      = 'revenue'; // 'revenue' | 'margin' | 'qty'
+  let selectedYears = new Set(); // empty = all selected
+  let selectedCats  = new Set(); // empty = all categories
+  let availableCats = [];        // loaded from /api/apple-sales/categories
+  let catGroups     = JSON.parse(localStorage.getItem('apple-sales-cat-groups') || '[]');
+  // catGroups: [{ name: 'Mac', cats: ['Notebook computers...', 'Desktop computers...'] }]
+
+  // CRT program filter state
+  let selectedProgs = new Set(); // empty = all programs
+  let availableProgs = [];       // loaded from /api/apple-sales/programs
+  let progGroups    = JSON.parse(localStorage.getItem('apple-sales-prog-groups') || '[]');
+  // progGroups: [{ name: 'Education', progs: ['AAR in AAES - K12 Institutions', ...] }]
+
+  // Forecast state
+  let forecastData  = null;  // cached from /api/apple-sales/crt-quarterly
+  let fcGrowth      = 10;    // % growth rate (default 10%)
+  let fcTopN        = 20;    // top N customers
+  let fcProductClasses = new Set(); // empty = all
+  let fcPrograms    = new Set(); // empty = all CRT programs
+  let fcChart       = null;
+  let fcExportData  = null;  // saved for Excel export
+
+  window.showOverview = function() {
+    activeFile  = null;
+    currentView = 'overview';
+    renderSidebar();
+    const d = fiscalYearMode ? fiscalOverviewData : overviewData;
+    if (ovPeriod === 'quarter' && quarterlyData) renderQuarterly(quarterlyData);
+    else if (d) renderOverview(d);
+    else loadOverview();
+  };
+
+  window.showCombined = function() {
+    activeFile  = null;
+    currentView = 'combined';
+    renderSidebar();
+    const d = fiscalYearMode ? fiscalOverviewData : overviewData;
+    if (d) renderCombined(d);
+    else loadOverview();
+  };
+
+  window.showCrtOverview = function() {
+    activeFile  = null;
+    currentView = 'crt-overview';
+    renderSidebar();
+    const d = fiscalYearMode ? fiscalOverviewData : overviewData;
+    if (d) renderCrtOverview(d);
+    else loadOverview();
+  };
+
+  window.showForecast = function() {
+    activeFile  = null;
+    currentView = 'forecast';
+    renderSidebar();
+    if (forecastData) renderForecast(forecastData);
+    else loadForecast();
+  };
+
+  // Formats a year for display — shows "FY24" in fiscal mode, "2024" in calendar mode
+  function fmtYear(yr) {
+    return fiscalYearMode ? 'FY' + String(yr).slice(2) : String(yr);
+  }
+
+  // Switch between calendar year and Apple Fiscal Year modes
+  window.switchYearMode = function(mode) {
+    fiscalYearMode = (mode === 'fiscal');
+    selectedYears  = new Set(); // reset year selection when switching mode
+    if (fiscalYearMode) {
+      if (fiscalOverviewData) reRenderCurrent();
+      else loadOverview();
+    } else {
+      if (overviewData) reRenderCurrent();
+      else loadOverview();
+    }
+  };
+
+  async function loadOverview() {
+    const mc = document.getElementById('mainContent');
+    const endpoint = fiscalYearMode ? '/api/apple-sales/fiscal-overview' : '/api/apple-sales/overview';
+    const modeLabel = fiscalYearMode ? 'Apple räkenskapsår (Okt–Sep)' : 'årsöversikt';
+    mc.innerHTML = `<div class="empty-state"><span class="spinner"></span> Laddar ${modeLabel} för alla filer…<br><small style="margin-top:8px;display:block">Kan ta upp till 30 sek första gången – data cachas sedan i 10 min</small></div>`;
+    try {
+      const res  = await fetch(endpoint);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      if (fiscalYearMode) fiscalOverviewData = data;
+      else overviewData = data;
+      if (currentView === 'crt-overview') renderCrtOverview(data);
+      else if (currentView === 'combined') renderCombined(data);
+      else renderOverview(data);
+    } catch (e) {
+      mc.innerHTML = '<div class="empty-state" style="color:#b91c1c">⚠ ' + esc(e.message) + '</div>';
+    }
+  }
+
+  async function loadQuarterly() {
+    const catsParam = selectedCats.size > 0 ? [...selectedCats].join(',') : '';
+    // Use cache only when there's no category filter
+    if (!catsParam && quarterlyData) { renderQuarterly(quarterlyData); return; }
+    const mc = document.getElementById('mainContent');
+    mc.innerHTML = `<div class="empty-state"><span class="spinner"></span> Beräknar kvartalsdata…<br><small style="margin-top:8px;display:block">Hämtar raddata för alla filer, kan ta en stund</small></div>`;
+    try {
+      const url = '/api/apple-sales/quarterly' + (catsParam ? `?cats=${encodeURIComponent(catsParam)}` : '');
+      const res  = await fetch(url);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      if (!catsParam) quarterlyData = data; // cache only unfiltered result
+      renderQuarterly(data);
+    } catch (e) {
+      mc.innerHTML = '<div class="empty-state" style="color:#b91c1c">⚠ ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function expandWithPrevYear(selected, allYears) {
+    if (selected.size === 0) return allYears; // "Alla" → inga ändringar
+    const expanded = new Set(selected);
+    selected.forEach(y => { if (allYears.includes(y - 1)) expanded.add(y - 1); });
+    return allYears.filter(y => expanded.has(y));
+  }
+
+  function yearFilterHtml(allYears) {
+    const allActive = selectedYears.size === 0;
+    const prevYears = new Set();
+    if (!allActive) {
+      selectedYears.forEach(y => { if (allYears.includes(y - 1)) prevYears.add(y - 1); });
+    }
+    const fyTitle = fiscalYearMode
+      ? 'Apple räkenskapsår: FY24 = Okt 2023 – Sep 2024'
+      : '';
+    let html = `<div class="year-filter" style="align-items:center">
+      <span class="year-filter-label">År:</span>
+      <button class="year-pill-all${allActive?' active':''}" onclick="selectAllYears()">Alla</button>`;
+    allYears.forEach(yr => {
+      const active   = !allActive && selectedYears.has(yr);
+      const isPrev   = !allActive && !selectedYears.has(yr) && prevYears.has(yr);
+      const extraStyle = isPrev ? ' style="opacity:0.55;border-style:dashed"' : '';
+      const titleAttr  = isPrev ? ` title="Inkluderas som jämförelseår"` : '';
+      html += `<button class="year-pill${active?' active':''}"${extraStyle}${titleAttr} onclick="toggleYear(${yr})">${fmtYear(yr)}</button>`;
+    });
+    // FY toggle on the right
+    html += `<span style="flex:1"></span>
+      <span style="display:inline-flex;gap:4px;margin-left:8px" title="${fyTitle}">
+        <button class="overview-nav-btn${!fiscalYearMode?' active':''}" style="font-size:0.75rem;padding:3px 8px" onclick="switchYearMode('calendar')">📅 Kalenderår</button>
+        <button class="overview-nav-btn${fiscalYearMode?' active':''}" style="font-size:0.75rem;padding:3px 8px" onclick="switchYearMode('fiscal')">🍎 Apple FY</button>
+      </span>`;
+    html += `</div>`;
+    if (fiscalYearMode) {
+      html += `<div style="font-size:0.75rem;color:var(--text-muted);margin:-4px 0 8px 2px">🍎 Apple räkenskapsår: FY${fmtYear(new Date().getFullYear()).replace('FY','')} = Okt ${new Date().getFullYear()-1} – Sep ${new Date().getFullYear()}</div>`;
+    }
+    return html;
+  }
+
+  window.toggleYear = function(yr) {
+    if (selectedYears.has(yr)) {
+      selectedYears.delete(yr);
+      if (selectedYears.size === 0) selectedYears = new Set(); // revert to "all"
+    } else {
+      // If currently "all", switch to selecting only this year
+      if (selectedYears.size === 0 && ovPeriod === 'year' && window._ovData && currentView === 'overview') {
+        window._ovData.years.forEach(y => { if (y !== yr) selectedYears.add(y); });
+        // Toggle: deselect all except clicked
+        selectedYears = new Set([yr]);
+      } else {
+        selectedYears.add(yr);
+      }
+    }
+    if (currentView === 'crt-overview') { if (overviewData) renderCrtOverview(overviewData); return; }
+    if (currentView === 'combined')     { if (overviewData) renderCombined(overviewData);     return; }
+    if (ovPeriod === 'year') { if (overviewData) renderOverview(overviewData); }
+    else { if (quarterlyData) renderQuarterly(quarterlyData); }
+  };
+
+  window.selectAllYears = function() {
+    selectedYears = new Set();
+    if (currentView === 'crt-overview') { if (overviewData) renderCrtOverview(overviewData); return; }
+    if (currentView === 'combined')     { if (overviewData) renderCombined(overviewData);     return; }
+    if (ovPeriod === 'year') { if (overviewData) renderOverview(overviewData); }
+    else { if (quarterlyData) renderQuarterly(quarterlyData); }
+  };
+
+  function navHtml() {
+    return `<div class="overview-nav">
+      <div class="overview-nav-group">
+        <button class="overview-nav-btn${ovPeriod==='year'    ?' active':''}" onclick="switchPeriod('year')">📅 År</button>
+        <button class="overview-nav-btn${ovPeriod==='quarter' ?' active':''}" onclick="switchPeriod('quarter')">📊 Kvartal</button>
+      </div>
+      <div class="overview-nav-group">
+        <button class="overview-nav-btn${ovMetric==='revenue' ?' active':''}" onclick="switchMetric('revenue')">Omsättning</button>
+        <button class="overview-nav-btn${ovMetric==='margin'  ?' active':''}" onclick="switchMetric('margin')">Täckningsbidrag</button>
+        <button class="overview-nav-btn${ovMetric==='qty'     ?' active':''}" onclick="switchMetric('qty')">Antal enheter</button>
+      </div>
+    </div>`;
+  }
+
+  // Helper: compute totals from catBreakdown for selected cats (or full meta if no filter)
+  function metricFromMeta(meta, field) {
+    if (!meta) return 0;
+    if (selectedCats.size === 0) {
+      return field === 'qty' ? (meta.totalQty || 0)
+           : field === 'margin'  ? (meta.totalMarginSEK || 0)
+           : (meta.totalRevenueSEK || 0);
+    }
+    // Sum only selected categories from catBreakdown
+    const bd = meta.catBreakdown || {};
+    let total = 0;
+    selectedCats.forEach(cat => {
+      if (bd[cat]) total += (field === 'qty' ? bd[cat].qty : field === 'margin' ? bd[cat].margin : bd[cat].revenue) || 0;
+    });
+    return total;
+  }
+
+  function renderOverview(data) {
+    if (overviewChart) { overviewChart.destroy(); overviewChart = null; }
+
+    const entries = (data.sales || []).filter(e => e.meta && !e.error).sort((a, b) => a.year - b.year);
+    const years   = [...new Set(entries.map(e => e.year))].sort((a, b) => a - b);
+    const byYT    = {};
+    entries.forEach(e => { if (!byYT[e.year]) byYT[e.year] = {}; byYT[e.year][e.type] = e.meta; });
+
+    // CRT data per year
+    const crtEntries = (data.crt || []).filter(e => e.meta && !e.error).sort((a,b) => a.year - b.year);
+    const byCrtYear  = {};
+    crtEntries.forEach(e => { byCrtYear[e.year] = e.meta; });
+    const allCrtYears = crtEntries.map(e => e.year);
+
+    // CRT metric helper: sum selected programs (or all if none selected)
+    function crtMetric(year, field) {
+      const meta = byCrtYear[year];
+      if (!meta) return 0;
+      if (selectedProgs.size === 0) {
+        return field === 'qty' ? (meta.totalQty || 0)
+             : field === 'rebate' ? (meta.totalRelateSEK || 0)
+             : (meta.totalPriceSEK || 0);
+      }
+      const bd = meta.programBreakdown || {};
+      let total = 0;
+      selectedProgs.forEach(p => {
+        if (bd[p]) total += (field === 'qty' ? bd[p].qty : field === 'rebate' ? bd[p].rebate : bd[p].revenue) || 0;
+      });
+      return total;
+    }
+
+    const bizRev = years.map(y => +(((metricFromMeta(byYT[y]?.sales, 'revenue'))/1e6).toFixed(1)));
+    const skoRev = years.map(y => +(((metricFromMeta(byYT[y]?.skola, 'revenue'))/1e6).toFixed(1)));
+    const bizMar = years.map(y => +(((metricFromMeta(byYT[y]?.sales, 'margin'))/1e6).toFixed(1)));
+    const skoMar = years.map(y => +(((metricFromMeta(byYT[y]?.skola, 'margin'))/1e6).toFixed(1)));
+    const bizQty = years.map(y => metricFromMeta(byYT[y]?.sales, 'qty'));
+    const skoQty = years.map(y => metricFromMeta(byYT[y]?.skola, 'qty'));
+    const totRev = years.map((_,i) => +((bizRev[i]+skoRev[i]).toFixed(1)));
+    const yoy    = totRev.map((v,i) => i===0 ? null : +((v-totRev[i-1])/totRev[i-1]*100).toFixed(1));
+
+    const isDark     = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridColor  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+    const labelColor = isDark ? '#8B929A' : '#6B7280';
+
+    const allYears = years;
+    const visYears = expandWithPrevYear(selectedYears, allYears);
+
+    const fBizRev = visYears.map(y => bizRev[allYears.indexOf(y)]);
+    const fSkoRev = visYears.map(y => skoRev[allYears.indexOf(y)]);
+    const fBizMar = visYears.map(y => bizMar[allYears.indexOf(y)]);
+    const fSkoMar = visYears.map(y => skoMar[allYears.indexOf(y)]);
+    const fBizQty = visYears.map(y => bizQty[allYears.indexOf(y)]);
+    const fSkoQty = visYears.map(y => skoQty[allYears.indexOf(y)]);
+    const fTotRev = visYears.map((_,i) => +((fBizRev[i]+fSkoRev[i]).toFixed(1)));
+    const fYoy = fTotRev.map((v,i) => {
+      if (i === 0) return null;
+      const pv = fTotRev[i-1];
+      return pv !== 0 ? +((v-pv)/pv*100).toFixed(1) : null;
+    });
+
+    // CRT per visible year (for overlay when progs selected, or always for CRT section)
+    const fCrtQty = visYears.map(y => crtMetric(y, 'qty'));
+    const fCrtRev = visYears.map(y => +(crtMetric(y, 'revenue') / 1e6).toFixed(1));
+    const fCrtRebate = visYears.map(y => +(crtMetric(y, 'rebate') / 1e3).toFixed(0));
+
+    const hasCrtProgs = selectedProgs.size > 0;
+    const metricTitle = ovMetric === 'revenue' ? 'omsättning' : ovMetric === 'margin' ? 'täckningsbidrag' : 'antal sålda enheter';
+    const metricUnit  = ovMetric === 'qty' ? 'st' : 'MSEK';
+
+    // Build legend HTML
+    let legendHtml = `
+      <span><span style="display:inline-block;width:12px;height:12px;background:#008A00;border-radius:2px;margin-right:5px;vertical-align:middle"></span>Business</span>
+      <span><span style="display:inline-block;width:12px;height:12px;background:#1D6FA4;border-radius:2px;margin-right:5px;vertical-align:middle"></span>Skola</span>`;
+    if (hasCrtProgs) {
+      legendHtml += `<span><span style="display:inline-block;width:12px;height:12px;background:#d97706;border-radius:2px;margin-right:5px;vertical-align:middle"></span>CRT – markerade program</span>`;
+    }
+
+    // Build CRT stats table (all years with CRT data)
+    const crtYearsVis = allCrtYears.filter(y => {
+      if (selectedYears.size === 0) return true;
+      const vis = expandWithPrevYear(selectedYears, allCrtYears);
+      return vis.includes(y);
+    });
+    let crtTableHtml = '';
+    crtYearsVis.forEach(y => {
+      const q = crtMetric(y, 'qty');
+      const r = (crtMetric(y, 'revenue')/1e6).toFixed(1);
+      const reb = (crtMetric(y, 'rebate')/1e3).toFixed(0);
+      const progs = selectedProgs.size > 0
+        ? [...selectedProgs].join(', ')
+        : (byCrtYear[y]?.programs || []).join(', ');
+      crtTableHtml += `<tr><td>${y}</td><td class="num">${fmtNum(q)}</td>
+        <td class="num">${r}</td><td class="num">${fmtNum(+reb)}</td>
+        <td style="font-size:0.72rem">${progs.split(', ').map(p=>`<span class="badge-crt-prog">${esc(p)}</span>`).join(' ')}</td></tr>`;
+    });
+
+    document.getElementById('mainContent').innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <h1 style="font-size:1.25rem;font-weight:700">📊 Årsöversikt – Apple Försäljning</h1>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title"><div class="card-title-dot"></div>Total ${metricTitle} per år${ovMetric !== 'qty' ? ' (MSEK)' : ''}</div>
+        ${navHtml()}
+        ${yearFilterHtml(allYears)}
+        ${catFilterHtml()}
+        ${progFilterHtml()}
+        <div class="chart-container"><canvas id="overviewChart"></canvas></div>
+        <div style="display:flex;gap:16px;margin-top:14px;font-size:0.78rem;color:var(--text-muted);flex-wrap:wrap">
+          ${legendHtml}
+        </div>
+        ${hasCrtProgs ? '<div style="font-size:0.72rem;color:#b45309;margin-top:6px">⚠ CRT-pris (Total Price LC) är Apples beräkningsunderlag för rabatt och är inte samma som försäljningspriset.</div>' : ''}
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title"><div class="card-title-dot"></div>Siffror per år</div>
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr>
+            <th>År</th><th>Typ</th>
+            <th class="num">Omsättning (MSEK)</th><th class="num">Marginal (MSEK)</th>
+            <th class="num">TB %</th><th class="num">Antal sålda</th><th class="num">Unika kunder</th><th class="num">YoY (total)</th>
+          </tr></thead>
+          <tbody id="overviewTbody"></tbody>
+        </table></div>
+      </div>
+      <div class="crt-section">
+        <div class="card-title" style="margin-bottom:12px"><div class="card-title-dot" style="background:#d97706"></div>🏅 CRT Claims – program per år</div>
+        ${progFilterHtml('crt')}
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr>
+            <th>År</th><th class="num">Antal enheter</th>
+            <th class="num">CRT Pris (MSEK)</th><th class="num">Rabatt (kSEK)</th><th>Program</th>
+          </tr></thead>
+          <tbody>${crtTableHtml || '<tr><td colspan="5" class="num">–</td></tr>'}</tbody>
+        </table></div>
+      </div>`;
+
+    window._ovData = {
+      years: visYears, bizRev: fBizRev, skoRev: fSkoRev, bizMar: fBizMar, skoMar: fSkoMar,
+      bizQty: fBizQty, skoQty: fSkoQty,
+      crtQty: fCrtQty, crtRev: fCrtRev,
+      hasCrtProgs, gridColor, labelColor
+    };
+    buildYearChart();
+
+    let tbodyHtml = '';
+    visYears.forEach((yr, i) => {
+      const biz  = byYT[yr]?.sales;
+      const sko  = byYT[yr]?.skola;
+      const tot  = fTotRev[i];
+      const yoyV = fYoy[i];
+      const yoyHtml = yoyV === null ? '<span class="yoy-flat">–</span>'
+        : yoyV > 0 ? `<span class="yoy-up">▲ +${yoyV}%</span>`
+        : yoyV < 0 ? `<span class="yoy-down">▼ ${yoyV}%</span>`
+        : '<span class="yoy-flat">0%</span>';
+
+      const bizRevV = metricFromMeta(biz, 'revenue');
+      const bizMarV = metricFromMeta(biz, 'margin');
+      const bizQtyV = metricFromMeta(biz, 'qty');
+      const skoRevV = metricFromMeta(sko, 'revenue');
+      const skoMarV = metricFromMeta(sko, 'margin');
+      const skoQtyV = metricFromMeta(sko, 'qty');
+
+      if (biz) {
+        const tb = bizRevV > 0 ? (bizMarV/bizRevV*100).toFixed(1) : '–';
+        tbodyHtml += `<tr><td>${yr}</td><td><span class="badge-sales">Business</span></td>
+          <td class="num">${(bizRevV/1e6).toFixed(1)}</td><td class="num">${(bizMarV/1e6).toFixed(1)}</td>
+          <td class="num">${tb}%</td><td class="num">${fmtNum(bizQtyV)}</td>
+          <td class="num">${fmtNum(biz.customers)}</td><td class="num">–</td></tr>`;
+      }
+      if (sko) {
+        const tb = skoRevV > 0 ? (skoMarV/skoRevV*100).toFixed(1) : '–';
+        tbodyHtml += `<tr><td>${yr}</td><td><span class="badge-skola">Skola</span></td>
+          <td class="num">${(skoRevV/1e6).toFixed(1)}</td><td class="num">${(skoMarV/1e6).toFixed(1)}</td>
+          <td class="num">${tb}%</td><td class="num">${fmtNum(skoQtyV)}</td>
+          <td class="num">${fmtNum(sko.customers)}</td><td class="num">–</td></tr>`;
+      }
+      const totMar = fBizMar[i] + fSkoMar[i];
+      const totTb  = tot > 0 ? (totMar/tot*100).toFixed(1) : '–';
+      const totQty = fBizQty[i] + fSkoQty[i];
+      tbodyHtml += `<tr class="total-row"><td>${yr}</td><td><strong>Totalt</strong></td>
+        <td class="num"><strong>${tot.toFixed(1)}</strong></td><td class="num"><strong>${totMar.toFixed(1)}</strong></td>
+        <td class="num"><strong>${totTb}%</strong></td><td class="num"><strong>${fmtNum(totQty)}</strong></td>
+        <td class="num">–</td><td class="num">${yoyHtml}</td></tr>`;
+    });
+    document.getElementById('overviewTbody').innerHTML = tbodyHtml;
+  }
+
+  function buildYearChart() {
+    if (overviewChart) { overviewChart.destroy(); overviewChart = null; }
+    const { years, bizRev, skoRev, bizMar, skoMar, bizQty, skoQty, crtQty, crtRev, hasCrtProgs, gridColor, labelColor } = window._ovData;
+    const bizData = ovMetric === 'revenue' ? bizRev : ovMetric === 'margin' ? bizMar : bizQty;
+    const skoData = ovMetric === 'revenue' ? skoRev : ovMetric === 'margin' ? skoMar : skoQty;
+    const isQty   = ovMetric === 'qty';
+    const yLabel  = isQty ? 'Antal sålda enheter' : (ovMetric === 'revenue' ? 'Omsättning' : 'Täckningsbidrag') + ' (MSEK)';
+    const ctx = document.getElementById('overviewChart');
+    if (!ctx) return;
+
+    const datasets = [
+      { label: 'Business', data: bizData, backgroundColor: 'rgba(0,138,0,0.75)',    borderColor: '#008A00', borderWidth: 1, borderRadius: hasCrtProgs ? 0 : 4, stack: 'main' },
+      { label: 'Skola',    data: skoData, backgroundColor: 'rgba(29,111,164,0.70)', borderColor: '#1D6FA4', borderWidth: 1, borderRadius: 0, stack: 'main' },
+    ];
+
+    if (hasCrtProgs) {
+      // CRT overlay: separate stack so it shows alongside, not on top of sales bars
+      const crtData = isQty ? crtQty : crtRev;
+      datasets.push({
+        label: 'CRT – markerade program',
+        data: crtData,
+        backgroundColor: 'rgba(217,119,6,0.75)',
+        borderColor: '#d97706',
+        borderWidth: 1,
+        borderRadius: 4,
+        stack: 'crt',
+      });
+    }
+
+    overviewChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: years.map(fmtYear), datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: c => ` ${c.dataset.label}: ${isQty ? fmtNum(c.parsed.y) + ' st' : c.parsed.y.toFixed(1) + ' MSEK'}`,
+          footer: items => {
+            const mainItems = items.filter(i => i.dataset.stack === 'main');
+            const crtItems  = items.filter(i => i.dataset.stack === 'crt');
+            const lines = [];
+            if (mainItems.length) lines.push(`Försäljning: ${isQty ? fmtNum(mainItems.reduce((s,i)=>s+i.parsed.y,0)) + ' st' : mainItems.reduce((s,i)=>s+i.parsed.y,0).toFixed(1) + ' MSEK'}`);
+            if (crtItems.length)  lines.push(`CRT: ${isQty ? fmtNum(crtItems.reduce((s,i)=>s+i.parsed.y,0)) + ' st' : crtItems.reduce((s,i)=>s+i.parsed.y,0).toFixed(1) + ' MSEK'}`);
+            return lines;
+          },
+        }}},
+        scales: {
+          x: { stacked: true, grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 12 } } },
+          y: { stacked: true, grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 11 }, callback: v => isQty ? fmtNum(v) : v + ' M' },
+               title: { display: true, text: yLabel, color: labelColor, font: { size: 11 } } },
+        },
+      },
+    });
+  }
+
+  // ── CRT Årsöversikt ──────────────────────────────────────────────────────
+  const CRT_COLORS  = [
+    'rgba(0,138,0,0.75)','rgba(29,111,164,0.70)','rgba(217,119,6,0.75)','rgba(139,92,246,0.75)',
+    'rgba(236,72,153,0.75)','rgba(6,182,212,0.75)','rgba(245,158,11,0.75)','rgba(16,185,129,0.75)',
+    'rgba(239,68,68,0.75)','rgba(99,102,241,0.75)','rgba(251,146,60,0.75)','rgba(52,211,153,0.75)',
+  ];
+  const CRT_BORDERS = [
+    '#008A00','#1D6FA4','#d97706','#8b5cf6',
+    '#ec4899','#06b6d4','#f59e0b','#10b981',
+    '#ef4444','#6366f1','#fb923c','#34d399',
+  ];
+
+  function renderCrtOverview(data) {
+    if (crtOvChart) { crtOvChart.destroy(); crtOvChart = null; }
+    const crtEntries = (data.crt || []).filter(e => e.meta && !e.error).sort((a,b) => a.year - b.year);
+    if (!crtEntries.length) {
+      document.getElementById('mainContent').innerHTML =
+        '<div class="empty-state">Inga CRT-filer hittades. Lägg till CRT Claims-filer via OneDrive.</div>';
+      return;
+    }
+
+    const byCrtYear = {};
+    crtEntries.forEach(e => { byCrtYear[e.year] = e.meta; });
+    const allCrtYears = crtEntries.map(e => e.year);
+
+    // Collect all unique programs across all years
+    const allProgsSet = new Set();
+    crtEntries.forEach(e => Object.keys(e.meta.programBreakdown || {}).forEach(p => allProgsSet.add(p)));
+    const allProgsList = [...allProgsSet].sort();
+
+    // Collect all unique product classes across all years
+    const allPCSet = new Set();
+    crtEntries.forEach(e => Object.keys(e.meta.productClassBreakdown || {}).forEach(pc => allPCSet.add(pc)));
+    const allPCList = [...allPCSet].sort();
+
+    // Year filter (reuses shared selectedYears)
+    const visYears = expandWithPrevYear(selectedYears, allCrtYears);
+
+    // Program filter: if programs selected, show only those; otherwise all
+    const visProgs = selectedProgs.size > 0
+      ? allProgsList.filter(p => selectedProgs.has(p))
+      : allProgsList;
+
+    const isDark     = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridColor  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+    const labelColor = isDark ? '#8B929A' : '#6B7280';
+
+    function crtVal(year, prog) {
+      const bd  = byCrtYear[year]?.programBreakdown || {};
+      const p   = bd[prog];
+      if (!p) return 0;
+      // If product class filter active: sum from nested productClassBreakdown
+      if (crtSelectedPC.size > 0) {
+        const pcBd = p.productClassBreakdown || {};
+        let tot = 0;
+        crtSelectedPC.forEach(pc => {
+          const entry = pcBd[pc];
+          if (!entry) return;
+          if (crtOvMetric === 'qty')    tot += entry.qty || 0;
+          else if (crtOvMetric === 'rebate') tot += (entry.rebate || 0) / 1e3;
+          else                           tot += (entry.revenue || 0) / 1e3;
+        });
+        return +tot.toFixed(1);
+      }
+      if (crtOvMetric === 'qty')    return p.qty || 0;
+      if (crtOvMetric === 'rebate') return +((p.rebate  || 0) / 1e3).toFixed(1);
+      return +((p.revenue || 0) / 1e3).toFixed(1);
+    }
+
+    const yLabel = crtOvMetric === 'qty' ? 'Antal enheter'
+      : crtOvMetric === 'rebate' ? 'Rabatt (kSEK)' : 'CRT Pris (kSEK)';
+
+    // Store for buildCrtChart
+    window._crtOvData = { visYears, visProgs, crtVal, gridColor, labelColor, yLabel };
+
+    // ── Product class filter pills ──
+    function pcFilterHtml() {
+      if (!allPCList.length) return '';
+      const allActive = crtSelectedPC.size === 0;
+      let h = `<div class="cat-filter" style="margin-bottom:8px">
+        <span class="cat-filter-label">Produktklass:</span>
+        <button class="cat-pill-all${allActive?' active':''}" onclick="selectAllCrtPC()">Alla</button>`;
+      allPCList.forEach(pc => {
+        const active = !allActive && crtSelectedPC.has(pc);
+        h += `<button class="cat-pill${active?' active':''}" onclick="toggleCrtPC(${JSON.stringify(pc).replace(/"/g,'&quot;')})">${esc(pc)}</button>`;
+      });
+      h += `</div>`;
+      return h;
+    }
+
+    // ── Table ──
+    let tableHtml = '';
+    visYears.forEach(yr => {
+      const meta = byCrtYear[yr];
+      if (!meta) return;
+      const bd    = meta.programBreakdown || {};
+      const yProgs = visProgs.filter(p => bd[p]);
+      yProgs.forEach(p => {
+        const pd  = bd[p] || {};
+        // If product class filter: use filtered values
+        const filtQty = crtSelectedPC.size > 0
+          ? [...crtSelectedPC].reduce((s,pc) => s + (pd.productClassBreakdown?.[pc]?.qty || 0), 0)
+          : pd.qty || 0;
+        const filtRev = crtSelectedPC.size > 0
+          ? [...crtSelectedPC].reduce((s,pc) => s + (pd.productClassBreakdown?.[pc]?.revenue || 0), 0)
+          : pd.revenue || 0;
+        const filtReb = crtSelectedPC.size > 0
+          ? [...crtSelectedPC].reduce((s,pc) => s + (pd.productClassBreakdown?.[pc]?.rebate || 0), 0)
+          : pd.rebate || 0;
+        tableHtml += `<tr>
+          <td>${yr}</td>
+          <td><span class="badge-crt" style="font-size:0.7rem;white-space:normal">${esc(p)}</span></td>
+          <td class="num">${fmtNum(filtQty)}</td>
+          <td class="num">${fmtNum(Math.round(filtRev/1e3))} kSEK</td>
+          <td class="num">${fmtNum(Math.round(filtReb/1e3))} kSEK</td>
+        </tr>`;
+      });
+      if (yProgs.length > 1 || (yProgs.length === 1 && visProgs.length > 1)) {
+        const totQty = visProgs.reduce((s,p) => s+(bd[p]?.qty||0), 0);
+        const totRev = visProgs.reduce((s,p) => s+(bd[p]?.revenue||0), 0);
+        const totReb = visProgs.reduce((s,p) => s+(bd[p]?.rebate||0), 0);
+        tableHtml += `<tr class="total-row">
+          <td>${yr}</td><td><strong>Totalt</strong></td>
+          <td class="num"><strong>${fmtNum(totQty)}</strong></td>
+          <td class="num"><strong>${fmtNum(Math.round(totRev/1e3))} kSEK</strong></td>
+          <td class="num"><strong>${fmtNum(Math.round(totReb/1e3))} kSEK</strong></td>
+        </tr>`;
+      }
+    });
+
+    // ── Render ──
+    const mc = document.getElementById('mainContent');
+    mc.innerHTML = `
+      <div class="overview-wrap">
+        <div class="overview-header">
+          <h2 style="margin:0 0 4px 0;font-size:1.1rem;font-weight:700">🏷 CRT Årsöversikt</h2>
+          <p style="margin:0;font-size:0.8rem;color:var(--text-muted)">CRT-claims per program och år</p>
+        </div>
+        <div class="overview-nav">
+          <div class="overview-nav-group">
+            <button class="overview-nav-btn${crtOvMetric==='qty'    ?' active':''}" onclick="switchCrtMetric('qty')">Antal enheter</button>
+            <button class="overview-nav-btn${crtOvMetric==='revenue'?' active':''}" onclick="switchCrtMetric('revenue')">CRT Pris (kSEK)</button>
+            <button class="overview-nav-btn${crtOvMetric==='rebate' ?' active':''}" onclick="switchCrtMetric('rebate')">Rabatt (kSEK)</button>
+          </div>
+        </div>
+        ${yearFilterHtml(allCrtYears)}
+        ${pcFilterHtml()}
+        ${progFilterHtml('crt')}
+        <div style="position:relative;height:320px;margin:16px 0">
+          <canvas id="crtOvChart"></canvas>
+        </div>
+        <div class="overview-section-title">📋 Detaljerat per program och år</div>
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr>
+            <th>År</th><th>Program</th>
+            <th class="num">Antal enheter</th>
+            <th class="num">CRT Pris (kSEK)</th>
+            <th class="num">Rabatt (kSEK)</th>
+          </tr></thead>
+          <tbody>${tableHtml || '<tr><td colspan="5" class="num">–</td></tr>'}</tbody>
+        </table></div>
+      </div>`;
+
+    buildCrtChart();
+  }
+
+  function buildCrtChart() {
+    if (crtOvChart) { crtOvChart.destroy(); crtOvChart = null; }
+    const ctx = document.getElementById('crtOvChart');
+    if (!ctx || !window._crtOvData) return;
+    const { visYears, visProgs, crtVal, gridColor, labelColor, yLabel } = window._crtOvData;
+    const isQty = crtOvMetric === 'qty';
+
+    const datasets = visProgs.map((prog, i) => ({
+      label: prog,
+      data: visYears.map(yr => crtVal(yr, prog)),
+      backgroundColor: CRT_COLORS[i % CRT_COLORS.length],
+      borderColor:     CRT_BORDERS[i % CRT_BORDERS.length],
+      borderWidth: 1,
+      borderRadius: 0,
+      stack: 'crt',
+    }));
+
+    crtOvChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: visYears.map(fmtYear), datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, position: 'bottom',
+            labels: { color: labelColor, font: { size: 11 }, boxWidth: 12, padding: 8 } },
+          tooltip: { callbacks: {
+            label: c => ` ${c.dataset.label}: ${isQty ? fmtNum(c.parsed.y) + ' st' : c.parsed.y.toFixed(1) + ' kSEK'}`,
+            footer: items => {
+              const tot = items.reduce((s,i) => s + i.parsed.y, 0);
+              return [`Totalt: ${isQty ? fmtNum(Math.round(tot)) + ' st' : tot.toFixed(1) + ' kSEK'}`];
+            },
+          }},
+        },
+        scales: {
+          x: { stacked: true, grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 12 } } },
+          y: { stacked: true, grid: { color: gridColor },
+               ticks: { color: labelColor, font: { size: 11 }, callback: v => isQty ? fmtNum(v) : v + ' k' },
+               title: { display: true, text: yLabel, color: labelColor, font: { size: 11 } } },
+        },
+      },
+    });
+  }
+
+  window.switchCrtMetric = function(m) {
+    crtOvMetric = m;
+    if (overviewData) renderCrtOverview(overviewData);
+  };
+
+  window.toggleCrtPC = function(pc) {
+    if (crtSelectedPC.has(pc)) crtSelectedPC.delete(pc);
+    else crtSelectedPC.add(pc);
+    if (currentView === 'combined') { if (overviewData) renderCombined(overviewData); return; }
+    if (overviewData) renderCrtOverview(overviewData);
+  };
+
+  window.selectAllCrtPC = function() {
+    crtSelectedPC = new Set();
+    if (currentView === 'combined') { if (overviewData) renderCombined(overviewData); return; }
+    if (overviewData) renderCrtOverview(overviewData);
+  };
+
+  // ── Kombinerad vy ─────────────────────────────────────────────────────────
+  function renderCombined(data) {
+    if (combChart) { combChart.destroy(); combChart = null; }
+
+    // Build sales lookup by year+type
+    const byYT = {};
+    (data.sales || []).forEach(e => {
+      if (!byYT[e.year]) byYT[e.year] = {};
+      byYT[e.year][e.type] = e.meta;
+    });
+
+    // Build CRT lookup by year
+    const byCrtYear = {};
+    (data.crt || []).forEach(e => {
+      if (!byCrtYear[e.year]) byCrtYear[e.year] = e.meta || {};
+    });
+
+    const allSalesYears = [...new Set((data.sales || []).map(e => e.year))].sort((a,b)=>a-b);
+    const allCrtYears   = [...new Set((data.crt   || []).map(e => e.year))].sort((a,b)=>a-b);
+    const allYears = [...new Set([...allSalesYears, ...allCrtYears])].sort((a,b)=>a-b);
+    const visYears = expandWithPrevYear(selectedYears, allYears);
+
+    // Collect all program names and product classes from CRT data
+    const allProgsSet = new Set();
+    const allPCSet    = new Set();
+    Object.values(byCrtYear).forEach(meta => {
+      Object.keys(meta.programBreakdown || {}).forEach(p => allProgsSet.add(p));
+      Object.keys(meta.productClassBreakdown || {}).forEach(pc => allPCSet.add(pc));
+      // Also gather from nested programBreakdown for backwards compat
+      Object.values(meta.programBreakdown || {}).forEach(pd =>
+        Object.keys(pd.productClassBreakdown || {}).forEach(pc => allPCSet.add(pc))
+      );
+    });
+    const allProgs = [...allProgsSet].sort();
+    const allPC    = [...allPCSet].sort();
+
+    // ── Effective filters (map overrides manual) ──────────────────────────
+    const activeMap    = activeMapIdx !== null ? productMaps[activeMapIdx] : null;
+    const effectiveCats = activeMap
+      ? new Set(activeMap.salesCats || [])
+      : selectedCats;
+    const effectivePCs  = activeMap
+      ? new Set(activeMap.crtPCs || [])
+      : crtSelectedPC;
+
+    const visProgs = selectedProgs.size > 0 ? allProgs.filter(p => selectedProgs.has(p)) : allProgs;
+
+    // Local metric helper that uses effectiveCats instead of global selectedCats
+    function combMetricFromMeta(meta, field) {
+      if (!meta) return 0;
+      if (effectiveCats.size === 0) {
+        return field === 'qty' ? (meta.totalQty||0)
+             : field === 'margin' ? (meta.totalMarginSEK||0)
+             : (meta.totalRevenueSEK||0);
+      }
+      const bd = meta.catBreakdown || {};
+      let total = 0;
+      effectiveCats.forEach(cat => {
+        if (bd[cat]) total += (field === 'qty' ? bd[cat].qty : field === 'margin' ? bd[cat].margin : bd[cat].revenue) || 0;
+      });
+      return total;
+    }
+
+    function crtProgVal(year, prog) {
+      const meta = byCrtYear[year]; if (!meta) return 0;
+      const pd = meta.programBreakdown?.[prog]; if (!pd) return 0;
+      if (effectivePCs.size > 0) {
+        let tot = 0;
+        effectivePCs.forEach(pc => {
+          const pcData = pd.productClassBreakdown?.[pc]; if (!pcData) return;
+          if (combMetric === 'qty') tot += pcData.qty || 0;
+          else tot += (pcData.revenue || 0) / 1e6;
+        });
+        return combMetric === 'qty' ? tot : +tot.toFixed(2);
+      }
+      if (combMetric === 'qty') return pd.qty || 0;
+      return +((pd.revenue || 0) / 1e6).toFixed(2);
+    }
+
+    function salesTotal(year) {
+      const biz = byYT[year]?.sales;
+      const sko = byYT[year]?.skola;
+      if (combMetric === 'qty') return combMetricFromMeta(biz, 'qty') + combMetricFromMeta(sko, 'qty');
+      return +((combMetricFromMeta(biz, 'revenue') + combMetricFromMeta(sko, 'revenue')) / 1e6).toFixed(2);
+    }
+
+    // Build per-year aggregates
+    let hasNegative = false;
+    const yearData = visYears.map(year => {
+      const total  = salesTotal(year);
+      const crtSum = visProgs.reduce((s, p) => s + crtProgVal(year, p), 0);
+      const net    = Math.max(0, total - crtSum);
+      if (total - crtSum < -0.01) hasNegative = true;
+      const progVals = {};
+      visProgs.forEach(p => { progVals[p] = crtProgVal(year, p); });
+      return { year, total, crtSum, net, progVals };
+    });
+
+    const isQty  = combMetric === 'qty';
+    const yLabel = isQty ? 'Antal enheter' : 'Omsättning (MSEK)';
+
+    // ── Product mapping pills HTML ────────────────────────────────────────
+    function mappingPillsHtml() {
+      let h = `<div style="margin-bottom:14px">
+        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:6px">🗂 Produktmappning</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <button class="cat-pill-all${activeMapIdx===null?' active':''}" onclick="selectCombMap(null)">Manuellt</button>`;
+      productMaps.forEach((m, i) => {
+        const active = activeMapIdx === i;
+        h += `<button class="cat-pill${active?' active':''}" onclick="selectCombMap(${i})"
+            title="Sales: ${(m.salesCats||[]).join(', ')||'–'} | CRT: ${(m.crtPCs||[]).join(', ')||'–'}"
+            style="${active?'padding-right:4px':''}">
+            ${esc(m.name)}
+            <span onclick="event.stopPropagation();deleteCombMap(${i})"
+              style="margin-left:5px;opacity:.55;font-size:.7rem;cursor:pointer" title="Ta bort">✕</span>
+          </button>`;
+      });
+      h += `<button class="overview-nav-btn" onclick="toggleCombMapEditor()" style="font-size:0.78rem;padding:4px 10px">➕ Ny mappning</button>
+        </div>`;
+
+      // Active map summary
+      if (activeMap) {
+        const cats = (activeMap.salesCats||[]).join(', ') || '–';
+        const pcs  = (activeMap.crtPCs||[]).join(', ') || '–';
+        h += `<div style="font-size:0.77rem;color:var(--text-muted);margin-top:6px;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;display:inline-block">
+          🍎 <strong>Apple Sales:</strong> ${esc(cats)} &nbsp;|&nbsp; 🏷 <strong>CRT:</strong> ${esc(pcs)}
+        </div>`;
+      }
+
+      // Map editor form
+      h += `<div id="combMapEditor" style="display:none;margin-top:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;max-width:700px">
+        <div style="font-size:0.82rem;font-weight:700;margin-bottom:10px">Skapa ny produktmappning</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <input id="combMapName" placeholder="Namn, t.ex. Mac" style="flex:0 0 180px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:0.82rem"/>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div style="font-size:0.75rem;font-weight:700;margin-bottom:6px;color:var(--text-muted)">🍎 Apple Sales kategorier</div>
+            <div id="combMapCats" style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:3px">
+              ${availableCats.map(c => `<label style="font-size:0.78rem;display:flex;gap:5px;cursor:pointer">
+                <input type="checkbox" value="${esc(c)}"> ${esc(c)}</label>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.75rem;font-weight:700;margin-bottom:6px;color:var(--text-muted)">🏷 CRT Produktklasser</div>
+            <div id="combMapPCs" style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:3px">
+              ${allPC.map(pc => `<label style="font-size:0.78rem;display:flex;gap:5px;cursor:pointer">
+                <input type="checkbox" value="${esc(pc)}"> ${esc(pc)}</label>`).join('')}
+            </div>
+          </div>
+        </div>
+        <button class="cat-group-save-btn" style="margin-top:12px" onclick="saveCombMap()">💾 Spara mappning</button>
+      </div>
+      </div>`;
+      return h;
+    }
+
+    // Manual filter HTML (shown only when no map active)
+    function manualFiltersHtml() {
+      if (activeMap) {
+        return `<div style="margin-bottom:8px">${progFilterHtml('crt')}</div>`;
+      }
+      let h = '';
+      if (allPC.length) {
+        const allActive = effectivePCs.size === 0;
+        h += `<div class="cat-filter" style="margin-bottom:8px">
+          <span class="cat-filter-label" style="color:#0369a1">📦 CRT Produktklass:</span>
+          <button class="cat-pill-all${allActive?' active':''}" onclick="selectAllCrtPC()">Alla</button>`;
+        allPC.forEach(pc => {
+          const active = !allActive && effectivePCs.has(pc);
+          h += `<button class="cat-pill${active?' active':''}" onclick="toggleCrtPC(${JSON.stringify(pc).replace(/"/g,'&quot;')})">${esc(pc)}</button>`;
+        });
+        h += `</div>`;
+      }
+      h += catFilterHtml();
+      h += progFilterHtml('crt');
+      return h;
+    }
+
+    // ── Summary table ──────────────────────────────────────────────────────
+    let summaryRows = '';
+    yearData.forEach(({ year, total, crtSum, net }) => {
+      const pct = total > 0 ? ((crtSum / total) * 100).toFixed(1) : '–';
+      summaryRows += `<tr>
+        <td>${year}</td>
+        <td class="num">${isQty ? fmtNum(total) : total.toFixed(2)+' M'}</td>
+        <td class="num">${isQty ? fmtNum(Math.round(crtSum)) : crtSum.toFixed(2)+' M'}</td>
+        <td class="num">${pct}%</td>
+        <td class="num">${isQty ? fmtNum(Math.round(net)) : net.toFixed(2)+' M'}</td>
+      </tr>`;
+    });
+
+    // ── CRT detail table ───────────────────────────────────────────────────
+    let detailRows = '';
+    yearData.forEach(({ year, progVals }) => {
+      visProgs.forEach(prog => {
+        const v = progVals[prog];
+        if (!v) return;
+        detailRows += `<tr><td>${year}</td><td>${esc(prog)}</td><td class="num">${isQty ? fmtNum(v) : v.toFixed(2)+' M'}</td></tr>`;
+      });
+    });
+
+    const mc = document.getElementById('mainContent');
+    mc.innerHTML = `
+      <div style="padding:24px 28px 40px">
+        <h2 style="margin:0 0 4px;font-size:1.1rem;font-weight:700">📈 Kombinerad vy — Försäljning vs CRT</h2>
+        <p style="margin:0 0 16px;font-size:0.82rem;color:var(--text-muted)">
+          Välj en produktmappning eller filtrera manuellt för att se hur Apple Sales-volymen fördelar sig mellan CRT-program och direktförsäljning.
+        </p>
+
+        <div class="overview-nav" style="margin-bottom:14px">
+          <div class="overview-nav-group">
+            <button class="overview-nav-btn${combMetric==='qty'    ?' active':''}" onclick="switchCombMetric('qty')">Antal enheter</button>
+            <button class="overview-nav-btn${combMetric==='revenue'?' active':''}" onclick="switchCombMetric('revenue')">Omsättning (MSEK)</button>
+          </div>
+        </div>
+
+        ${yearFilterHtml(allYears)}
+        ${mappingPillsHtml()}
+        ${manualFiltersHtml()}
+
+        ${hasNegative ? `<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:10px 14px;margin:12px 0;font-size:0.82rem;color:#92400e">
+          ⚠ Viss CRT-data överstiger försäljningsdata för enstaka år. Kontrollera att vald mappning matchar rätt produkttyp.
+        </div>` : ''}
+
+        <div style="height:340px;position:relative;margin-bottom:24px">
+          <canvas id="combChart"></canvas>
+        </div>
+
+        <h3 style="font-size:0.95rem;margin:20px 0 8px">Sammanfattning per år</h3>
+        <div style="overflow-x:auto">
+          <table class="overview-table" style="min-width:520px">
+            <thead><tr>
+              <th>År</th>
+              <th class="num">Total försäljning</th>
+              <th class="num">CRT täckt</th>
+              <th class="num">% via CRT</th>
+              <th class="num">Direktförsäljning</th>
+            </tr></thead>
+            <tbody>${summaryRows}</tbody>
+          </table>
+        </div>
+
+        ${detailRows ? `
+        <h3 style="font-size:0.95rem;margin:20px 0 8px">CRT per program och år</h3>
+        <div style="overflow-x:auto">
+          <table class="overview-table" style="min-width:380px">
+            <thead><tr><th>År</th><th>Program</th><th class="num">${isQty?'Antal enheter':'Omsättning (MSEK)'}</th></tr></thead>
+            <tbody>${detailRows}</tbody>
+          </table>
+        </div>` : ''}
+      </div>`;
+
+    window._combData = { visYears, visProgs, yearData, isQty, yLabel };
+    buildCombChart();
+  }
+
+  function buildCombChart() {
+    const cd = window._combData;
+    if (!cd) return;
+    const { visYears, visProgs, yearData, isQty, yLabel } = cd;
+
+    const canvas = document.getElementById('combChart');
+    if (!canvas) return;
+
+    const style = getComputedStyle(document.documentElement);
+    const gridColor  = style.getPropertyValue('--chart-grid').trim()  || 'rgba(0,0,0,0.07)';
+    const labelColor = style.getPropertyValue('--chart-label').trim() || '#6b7280';
+
+    const labels = visYears.map(fmtYear);
+
+    // Net (direct) dataset first so it renders at the bottom
+    const netDataset = {
+      label: 'Direktförsäljning',
+      data: yearData.map(d => isQty ? Math.round(d.net) : +d.net.toFixed(2)),
+      backgroundColor: 'rgba(107,114,128,0.45)',
+      borderColor:     'rgba(107,114,128,0.7)',
+      borderWidth: 1,
+      stack: 'main',
+    };
+
+    // One dataset per CRT program on top
+    const progDatasets = visProgs.map((prog, i) => ({
+      label: prog,
+      data: yearData.map(d => {
+        const v = d.progVals[prog] || 0;
+        return isQty ? Math.round(v) : +v.toFixed(2);
+      }),
+      backgroundColor: CRT_COLORS[i % CRT_COLORS.length],
+      borderColor:     CRT_BORDERS ? CRT_BORDERS[i % CRT_BORDERS.length] : CRT_COLORS[i % CRT_COLORS.length],
+      borderWidth: 1,
+      stack: 'main',
+    }));
+
+    const datasets = [netDataset, ...progDatasets];
+
+    if (combChart) { combChart.destroy(); combChart = null; }
+    combChart = new Chart(canvas, {
+      type: 'bar',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: labelColor, font: { size: 11 }, boxWidth: 12 } },
+          tooltip: {
+            callbacks: {
+              label: c => ` ${c.dataset.label}: ${isQty ? fmtNum(c.parsed.y) + ' st' : c.parsed.y.toFixed(2) + ' MSEK'}`,
+              footer: items => {
+                const tot = items.reduce((s, i) => s + i.parsed.y, 0);
+                return [`Totalt: ${isQty ? fmtNum(Math.round(tot)) + ' st' : tot.toFixed(2) + ' MSEK'}`];
+              }
+            }
+          }
+        },
+        scales: {
+          x: { stacked: true, grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 11 } } },
+          y: { stacked: true, grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 11 },
+               callback: v => isQty ? fmtNum(v) : v + ' M' },
+               title: { display: true, text: yLabel, color: labelColor, font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  window.switchCombMetric = function(m) {
+    combMetric = m;
+    if (overviewData) renderCombined(overviewData);
+  };
+
+  window.selectCombMap = function(idx) {
+    activeMapIdx = (activeMapIdx === idx) ? null : idx;
+    if (overviewData) renderCombined(overviewData);
+  };
+
+  window.saveCombMap = function() {
+    const name = (document.getElementById('combMapName')?.value || '').trim();
+    if (!name) { alert('Ange ett namn för mappningen.'); return; }
+    const cats = [...document.querySelectorAll('#combMapCats input:checked')].map(cb => cb.value);
+    const pcs  = [...document.querySelectorAll('#combMapPCs  input:checked')].map(cb => cb.value);
+    if (!cats.length && !pcs.length) { alert('Välj minst en kategori eller produktklass.'); return; }
+    productMaps.push({ name, salesCats: cats, crtPCs: pcs });
+    localStorage.setItem('apple-sales-product-maps', JSON.stringify(productMaps));
+    activeMapIdx = productMaps.length - 1; // auto-activate new map
+    if (overviewData) renderCombined(overviewData);
+  };
+
+  window.deleteCombMap = function(idx) {
+    productMaps.splice(idx, 1);
+    if (activeMapIdx === idx)  activeMapIdx = null;
+    else if (activeMapIdx > idx) activeMapIdx--;
+    localStorage.setItem('apple-sales-product-maps', JSON.stringify(productMaps));
+    if (overviewData) renderCombined(overviewData);
+  };
+
+  window.toggleCombMapEditor = function() {
+    const ed = document.getElementById('combMapEditor');
+    if (ed) ed.style.display = ed.style.display === 'none' ? 'block' : 'none';
+  };
+
+  function renderQuarterly(data) {
+    if (overviewChart) { overviewChart.destroy(); overviewChart = null; }
+
+    const rows = data.quarters || [];
+    const allYears = [...new Set(rows.map(r => r.year))].sort((a,b) => a-b);
+    const visYearsQ = expandWithPrevYear(selectedYears, allYears);
+
+    const labelSet = new Set();
+    rows.filter(r => visYearsQ.includes(r.year)).forEach(r => labelSet.add(`${r.year} Q${r.quarter}`));
+    const labels = [...labelSet].sort((a, b) => {
+      const [ay, aq] = a.split(' Q').map(Number);
+      const [by, bq] = b.split(' Q').map(Number);
+      return ay - by || aq - bq;
+    });
+
+    const bizMap = {}, skoMap = {};
+    rows.filter(r => visYearsQ.includes(r.year)).forEach(r => {
+      const k = `${r.year} Q${r.quarter}`;
+      if (r.type === 'sales') bizMap[k] = r;
+      else if (r.type === 'skola') skoMap[k] = r;
+    });
+
+    const getVal = (map, k) => {
+      const v = map[k]; if (!v) return 0;
+      const raw = ovMetric === 'revenue' ? v.revenue : ovMetric === 'margin' ? v.margin : v.qty;
+      return ovMetric === 'qty' ? (raw || 0) : +(((raw || 0) / 1e6).toFixed(2));
+    };
+
+    const bizData = labels.map(k => getVal(bizMap, k));
+    const skoData = labels.map(k => getVal(skoMap, k));
+    const totData = labels.map((_,i) => +((bizData[i]+skoData[i]).toFixed(2)));
+
+    const yoyMap = {};
+    labels.forEach((lbl, i) => {
+      const [yr, q] = lbl.split(' Q').map(Number);
+      const prevIdx = labels.indexOf(`${yr-1} Q${q}`);
+      if (prevIdx >= 0) {
+        const v = totData[i], pv = totData[prevIdx];
+        yoyMap[lbl] = pv !== 0 ? +((v-pv)/pv*100).toFixed(1) : null;
+      } else { yoyMap[lbl] = null; }
+    });
+
+    const isDark     = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridColor  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+    const labelColor = isDark ? '#8B929A' : '#6B7280';
+    const isQty      = ovMetric === 'qty';
+    const metricLbl  = isQty ? 'Antal sålda enheter' : ovMetric === 'revenue' ? 'Omsättning' : 'Täckningsbidrag';
+    const metricUnit = isQty ? 'st' : 'MSEK';
+
+    document.getElementById('mainContent').innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <h1 style="font-size:1.25rem;font-weight:700">📊 Årsöversikt – Apple Försäljning</h1>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title"><div class="card-title-dot"></div>${metricLbl} per kvartal${isQty ? '' : ' (MSEK)'}</div>
+        ${navHtml()}
+        ${yearFilterHtml(allYears)}
+        ${catFilterHtml()}
+        <div class="chart-container" style="height:300px"><canvas id="overviewChart"></canvas></div>
+        <div style="display:flex;gap:16px;margin-top:14px;font-size:0.78rem;color:var(--text-muted)">
+          <span><span style="display:inline-block;width:12px;height:12px;background:#008A00;border-radius:2px;margin-right:5px;vertical-align:middle"></span>Business</span>
+          <span><span style="display:inline-block;width:12px;height:12px;background:#1D6FA4;border-radius:2px;margin-right:5px;vertical-align:middle"></span>Skola</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-title-dot"></div>Siffror per kvartal</div>
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr>
+            <th>Kvartal</th>
+            <th class="num">Business (MSEK)</th><th class="num">Skola (MSEK)</th>
+            <th class="num">Totalt (MSEK)</th><th class="num">YoY (samma kvartal)</th>
+          </tr></thead>
+          <tbody id="quarterlyTbody"></tbody>
+        </table></div>
+      </div>`;
+
+    const ctx = document.getElementById('overviewChart');
+    overviewChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Business', data: bizData, backgroundColor: 'rgba(0,138,0,0.75)',   borderColor: '#008A00', borderWidth: 1, borderRadius: 3 },
+          { label: 'Skola',    data: skoData, backgroundColor: 'rgba(29,111,164,0.70)', borderColor: '#1D6FA4', borderWidth: 1, borderRadius: 3 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: c => ` ${c.dataset.label}: ${isQty ? fmtNum(c.parsed.y) + ' st' : c.parsed.y.toFixed(1) + ' MSEK'}`,
+          footer: items => `Totalt: ${isQty ? fmtNum(items.reduce((s,i)=>s+i.parsed.y,0)) + ' st' : items.reduce((s,i)=>s+i.parsed.y,0).toFixed(1) + ' MSEK'}`,
+        }}},
+        scales: {
+          x: { grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 10 }, maxRotation: 45 } },
+          y: { grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 11 }, callback: v => isQty ? fmtNum(v) : v + ' M' },
+               title: { display: true, text: metricLbl + (isQty ? '' : ' (MSEK)'), color: labelColor, font: { size: 11 } } },
+        },
+      },
+    });
+
+    let html = '';
+    labels.forEach(lbl => {
+      const biz  = getVal(bizMap, lbl);
+      const sko  = getVal(skoMap, lbl);
+      const tot  = isQty ? biz + sko : +((biz+sko).toFixed(2));
+      const yoyV = yoyMap[lbl];
+      const yoyHtml = yoyV === null ? '<span class="yoy-flat">–</span>'
+        : yoyV > 0 ? `<span class="yoy-up">▲ +${yoyV}%</span>`
+        : yoyV < 0 ? `<span class="yoy-down">▼ ${yoyV}%</span>`
+        : '<span class="yoy-flat">0%</span>';
+      const fmtV = v => isQty ? (v > 0 ? fmtNum(v) : '–') : (v > 0 ? v.toFixed(1) : '–');
+      html += `<tr>
+        <td><strong>${lbl}</strong></td>
+        <td class="num">${fmtV(biz)}</td>
+        <td class="num">${fmtV(sko)}</td>
+        <td class="num"><strong>${isQty ? fmtNum(tot) : tot.toFixed(1)}</strong></td>
+        <td class="num">${yoyHtml}</td>
+      </tr>`;
+    });
+    document.getElementById('quarterlyTbody').innerHTML = html;
+  }
+
+  window.switchPeriod = function(period) {
+    ovPeriod = period;
+    if (period === 'year') {
+      if (overviewData) renderOverview(overviewData); else loadOverview();
+    } else {
+      loadQuarterly();
+    }
+  };
+
+  window.switchMetric = function(metric) {
+    ovMetric = metric;
+    if (ovPeriod === 'year') {
+      if (overviewData) renderOverview(overviewData);
+    } else {
+      loadQuarterly();
+    }
+  };
+
+  // ── Category filter functions ──────────────────────────────────────────────
+  // ── Forecast ──────────────────────────────────────────────────────────────
+  async function loadForecast() {
+    const mc = document.getElementById('mainContent');
+    mc.innerHTML = `<div class="empty-state"><span class="spinner"></span> Hämtar CRT-kvartalsdata för forecast…<br><small style="margin-top:8px;display:block">Laddar alla CRT-filer, kan ta en stund första gången</small></div>`;
+    try {
+      const res  = await fetch('/api/apple-sales/crt-quarterly');
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      forecastData = data;
+      renderForecast(data);
+    } catch (e) {
+      mc.innerHTML = '<div class="empty-state" style="color:#b91c1c">⚠ ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderForecast(data) {
+    if (fcChart) { fcChart.destroy(); fcChart = null; }
+
+    const rows = data.rows || [];
+
+    // ── All product classes + programs ──
+    const allPCs   = [...new Set(rows.map(r => r.productClass).filter(Boolean))].sort();
+    const allProgs = [...new Set(rows.map(r => r.program).filter(Boolean))].sort();
+    // ── All years available ──
+    const allYears = [...new Set(rows.map(r => r.year))].sort((a,b) => a-b);
+    const lastYear = allYears[allYears.length - 1];
+    const fcYear   = lastYear + 1;
+
+    // Filter by selected product classes AND programs
+    const activePCs   = fcProductClasses.size > 0 ? allPCs.filter(pc => fcProductClasses.has(pc)) : allPCs;
+    const activeProgs = fcPrograms.size > 0 ? allProgs.filter(p => fcPrograms.has(p)) : allProgs;
+    const filteredRows = rows.filter(r =>
+      activePCs.includes(r.productClass) && activeProgs.includes(r.program)
+    );
+
+    // ── Aggregate: year/quarter/productClass → qty ──
+    // For the historical chart
+    const aggYQP = {}; // key: `${year}|Q${q}|${pc}` → qty
+    filteredRows.forEach(r => {
+      const k = `${r.year}|Q${r.quarter}|${r.productClass}`;
+      aggYQP[k] = (aggYQP[k] || 0) + r.qty;
+    });
+
+    // ── Historical quarterly totals (all PCs combined, per year/quarter) ──
+    const aggYQ = {}; // key: `${year}|Q${q}` → qty
+    filteredRows.forEach(r => {
+      const k = `${r.year}|Q${r.quarter}`;
+      aggYQ[k] = (aggYQ[k] || 0) + r.qty;
+    });
+
+    // ── Last year quarterly ──
+    const lastYearQ = [1,2,3,4].map(q => aggYQ[`${lastYear}|Q${q}`] || 0);
+
+    // ── Current year detection: which quarters have actuals vs are still ahead ──
+    const nowYear    = new Date().getFullYear();
+    const isCurrYear = lastYear === nowYear;
+    const lastYearHasQ = new Set([1,2,3,4].filter(q => (aggYQ[`${lastYear}|Q${q}`] || 0) > 0));
+    const remainingQs  = isCurrYear ? [1,2,3,4].filter(q => !lastYearHasQ.has(q)) : [];
+
+    // prevYears = all years before lastYear (used for current-year remaining FC)
+    const prevYears = allYears.filter(y => y < lastYear);
+
+    // ── Weighted forecast: avg of matching quarters × growth ──
+    // useYears: which years to include in average
+    function forecastQtyFrom(quarter, useYears) {
+      let wSum = 0, wTot = 0;
+      useYears.forEach((yr, idx) => {
+        const val = aggYQ[`${yr}|Q${quarter}`] || 0;
+        if (!val) return;
+        const w = idx + 1;
+        wSum += val * w; wTot += w;
+      });
+      return Math.round((wTot > 0 ? wSum / wTot : 0) * (1 + fcGrowth / 100));
+    }
+    // Next year FC (2027): use all years including lastYear
+    function forecastQty(q)      { return forecastQtyFrom(q, allYears); }
+    // Current year remaining (2026 Q3/Q4): use only prevYears to avoid skewing
+    function forecastQtyCurr(q)  { return forecastQtyFrom(q, prevYears); }
+
+    const fcQty   = [1,2,3,4].map(q => forecastQty(q));   // next year full FC
+    const fcTotal = fcQty.reduce((s,v) => s+v, 0);
+
+    // Current-year remaining FC (empty array if not applicable)
+    const cyFcByQ = {}; // q → fc value
+    remainingQs.forEach(q => { cyFcByQ[q] = forecastQtyCurr(q); });
+    const cyFcTotal = remainingQs.reduce((s,q) => s + cyFcByQ[q], 0);
+    const cyActualTotal = [1,2,3,4].reduce((s,q) => s + (aggYQ[`${lastYear}|Q${q}`] || 0), 0);
+
+    // ── Per product class forecast – NEXT YEAR ──
+    const pcForecast = activePCs.map(pc => {
+      const lastYrTotal = [1,2,3,4].reduce((s,q) => s + (aggYQP[`${lastYear}|Q${q}|${pc}`] || 0), 0);
+      const fcArr = [1,2,3,4].map(q => {
+        let wSum = 0, wTot = 0;
+        allYears.forEach((yr, idx) => {
+          const v = aggYQP[`${yr}|Q${q}|${pc}`] || 0;
+          if (!v) return;
+          wSum += v * (idx+1); wTot += (idx+1);
+        });
+        return Math.round((wTot > 0 ? wSum/wTot : 0) * (1 + fcGrowth/100));
+      });
+      const fcTot  = fcArr.reduce((s,v)=>s+v,0);
+      const prevYear  = allYears[allYears.length - 2];
+      const prevTotal = prevYear ? [1,2,3,4].reduce((s,q)=>s+(aggYQP[`${prevYear}|Q${q}|${pc}`]||0),0) : 0;
+      const trend = prevTotal > 0 ? ((lastYrTotal - prevTotal) / prevTotal * 100).toFixed(1) : null;
+      return { pc, lastYrTotal, fcArr, fcTot, trend };
+    }).sort((a,b) => b.fcTot - a.fcTot);
+
+    // ── Per product class forecast – CURRENT YEAR remaining ──
+    const pcFcCurrYr = (isCurrYear && remainingQs.length > 0) ? activePCs.map(pc => {
+      const fcQs = {};
+      remainingQs.forEach(q => {
+        let wSum = 0, wTot = 0;
+        prevYears.forEach((yr, idx) => {
+          const v = aggYQP[`${yr}|Q${q}|${pc}`] || 0;
+          if (!v) return;
+          wSum += v * (idx+1); wTot += (idx+1);
+        });
+        fcQs[q] = Math.round((wTot > 0 ? wSum/wTot : 0) * (1 + fcGrowth/100));
+      });
+      const fcTot   = remainingQs.reduce((s,q)=>s+(fcQs[q]||0),0);
+      const actualTot = [1,2,3,4].filter(q=>lastYearHasQ.has(q)).reduce((s,q)=>s+(aggYQP[`${lastYear}|Q${q}|${pc}`]||0),0);
+      return { pc, fcQs, fcTot, actualTot };
+    }).filter(p=>p.fcTot>0||p.actualTot>0).sort((a,b)=>(b.fcTot+b.actualTot)-(a.fcTot+a.actualTot)) : [];
+
+    // ── Top N customers ──
+    const custMap = {};
+    filteredRows.forEach(r => {
+      const c = r.customerName;
+      if (!custMap[c]) custMap[c] = { name: c, histQty: {}, totLastYr: 0 };
+      const k = `${r.year}|Q${r.quarter}`;
+      custMap[c].histQty[k] = (custMap[c].histQty[k] || 0) + r.qty;
+      if (r.year === lastYear) custMap[c].totLastYr += r.qty;
+    });
+    const allCusts = Object.values(custMap).sort((a,b) => b.totLastYr - a.totLastYr);
+    const topN     = fcTopN === 0 ? allCusts : allCusts.slice(0, fcTopN);
+
+    // Next year customer FC
+    const custForecasts = topN.map(c => {
+      const fcArr = [1,2,3,4].map(q => {
+        let wSum = 0, wTot = 0;
+        allYears.forEach((yr, idx) => {
+          const v = c.histQty[`${yr}|Q${q}`] || 0;
+          if (!v) return;
+          wSum += v*(idx+1); wTot += (idx+1);
+        });
+        return Math.round((wTot > 0 ? wSum/wTot : 0) * (1 + fcGrowth / 100));
+      });
+      return { name: c.name, lastYr: c.totLastYr, fcArr, fcTot: fcArr.reduce((s,v)=>s+v,0) };
+    });
+
+    // Current year remaining customer FC
+    const custFcCurrYr = (isCurrYear && remainingQs.length > 0) ? topN.map(c => {
+      const fcArr = remainingQs.map(q => {
+        let wSum = 0, wTot = 0;
+        prevYears.forEach((yr, idx) => {
+          const v = c.histQty[`${yr}|Q${q}`] || 0;
+          if (!v) return;
+          wSum += v*(idx+1); wTot += (idx+1);
+        });
+        return Math.round((wTot > 0 ? wSum/wTot : 0) * (1 + fcGrowth / 100));
+      });
+      return { name: c.name, lastYr: c.totLastYr, fcArr, fcTot: fcArr.reduce((s,v)=>s+v,0) };
+    }) : [];
+
+    // ── Chart data ──
+    const chartYears  = allYears.slice(-3);
+    const chartLabels = [];
+    const chartActual = {};
+    chartYears.forEach(yr => {
+      chartActual[yr] = [1,2,3,4].map(q => aggYQ[`${yr}|Q${q}`] || 0);
+      [1,2,3,4].forEach(q => chartLabels.push(`Q${q}`));
+    });
+    chartLabels.push(`Q1 FC`, `Q2 FC`, `Q3 FC`, `Q4 FC`);
+
+    const isDark     = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridColor  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+    const labelColor = isDark ? '#8B929A' : '#6B7280';
+
+    const yearColors = [
+      'rgba(107,114,128,0.55)',
+      'rgba(29,111,164,0.65)',
+      'rgba(0,138,0,0.70)',
+    ];
+    const cyFcColor  = 'rgba(234,88,12,0.75)';  // orange — current year remaining FC
+    const fcColor    = 'rgba(124,58,237,0.75)';  // purple — next year FC
+
+    // ── Filter pills ──
+    const allPcActive   = fcProductClasses.size === 0;
+    const allProgActive = fcPrograms.size === 0;
+
+    const pcPillsHtml = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">
+      <span class="fc-control-label">Produktklass:</span>
+      <button class="fc-pc-pill-all${allPcActive?' active':''}" onclick="fcSelectAllPCs()">Alla</button>
+      ${allPCs.map(pc => `<button class="fc-pc-pill${(!allPcActive && fcProductClasses.has(pc))?' active':''}" onclick="fcTogglePC(${JSON.stringify(pc).replace(/"/g,'&quot;')})">${esc(pc)}</button>`).join('')}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">
+      <span class="fc-control-label" style="color:#b45309">🏅 CRT Program:</span>
+      <button class="prog-pill-all${allProgActive?' active':''}" onclick="fcSelectAllProgs()">Alla</button>
+      ${allProgs.map(p => `<button class="prog-pill${(!allProgActive && fcPrograms.has(p))?' active':''}" onclick="fcToggleProg(${JSON.stringify(p).replace(/"/g,'&quot;')})">${esc(p)}</button>`).join('')}
+    </div>`;
+
+    const topNOptions = [10,20,50,100,0].map(n =>
+      `<option value="${n}"${n === fcTopN?' selected':''}>${n === 0 ? 'Alla' : 'Topp '+n}</option>`).join('');
+
+    // ── Current year remaining section HTML ──
+    // Pre-compute rows to avoid triple-nested template literals
+    let cyFcSectionHtml = '';
+    if (isCurrYear && remainingQs.length > 0) {
+      const completedQs = [1,2,3,4].filter(q => lastYearHasQ.has(q));
+
+      const cyPcRows = pcFcCurrYr.map(p => {
+        const actualCells = completedQs.map(q => {
+          const v = aggYQP[`${lastYear}|Q${q}|${p.pc}`] || 0;
+          return `<td class="num">${fmtNum(v)}</td>`;
+        }).join('');
+        const fcCells = remainingQs.map(q =>
+          `<td class="num"><span class="fc-badge-fc">${fmtNum(p.fcQs[q]||0)}</span></td>`
+        ).join('');
+        const rowTotal = completedQs.reduce((s,q) => s + (aggYQP[`${lastYear}|Q${q}|${p.pc}`]||0), 0)
+                       + remainingQs.reduce((s,q) => s + (p.fcQs[q]||0), 0);
+        return `<tr><td>${esc(p.pc)}</td>${actualCells}${fcCells}<td class="num"><strong>${fmtNum(rowTotal)}</strong></td></tr>`;
+      }).join('');
+
+      const cyTotalActualCells = completedQs.map(q =>
+        `<td class="num"><strong>${fmtNum(aggYQ[`${lastYear}|Q${q}`]||0)}</strong></td>`
+      ).join('');
+
+      const cyActualHeaders = completedQs.map(q => `<th class="num">Q${q} Faktiskt</th>`).join('');
+      const cyFcHeaders     = remainingQs.map(q => `<th class="num"><span class="fc-badge-fc">Q${q} FC</span></th>`).join('');
+
+      const cyCustRows = custFcCurrYr.map((c, i) => {
+        const fcCells = c.fcArr.map(v => `<td class="num"><span class="fc-badge-fc">${fmtNum(v)}</span></td>`).join('');
+        return `<tr>
+          <td style="color:var(--atea-muted);font-size:0.8rem">${i+1}</td>
+          <td>${esc(c.name)}</td>${fcCells}
+          <td class="num"><strong>${fmtNum(c.fcTot)}</strong></td>
+          <td class="num">${fmtNum(c.lastYr)}</td>
+        </tr>`;
+      }).join('');
+
+      const cyCustFcHeaders = remainingQs.map(q => `<th class="num"><span class="fc-badge-fc">Q${q} FC</span></th>`).join('');
+
+      cyFcSectionHtml = `
+        <div class="fc-section-title"><span>🗓</span> ${lastYear} – Kommande kvartal (FC) &nbsp;<span style="font-size:0.75rem;font-weight:400;color:var(--atea-muted)">Faktiskt ${completedQs.map(q=>'Q'+q).join(', ')} · Prognos ${remainingQs.map(q=>'Q'+q).join(', ')}</span></div>
+        <div class="card" style="margin-bottom:20px">
+          <div class="table-wrap"><table class="overview-table">
+            <thead><tr><th>Produktklass</th>${cyActualHeaders}${cyFcHeaders}<th class="num">Faktiskt+FC</th></tr></thead>
+            <tbody>
+              ${cyPcRows}
+              <tr class="total-row">
+                <td><strong>Totalt</strong></td>
+                ${cyTotalActualCells}
+                ${remainingQs.map(q=>`<td class="num"><strong>${fmtNum(cyFcByQ[q]||0)}</strong></td>`).join('')}
+                <td class="num"><strong>${fmtNum(cyActualTotal + cyFcTotal)}</strong></td>
+              </tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="fc-section-title"><span>👥</span> Topp ${fcTopN||'alla'} kunder – ${lastYear} kommande kvartal</div>
+        <div class="card" style="margin-bottom:20px">
+          <div class="table-wrap"><table class="overview-table">
+            <thead><tr><th>#</th><th>Kund</th>${cyCustFcHeaders}<th class="num">FC Totalt</th><th class="num">Faktiskt ${lastYear}</th></tr></thead>
+            <tbody>${cyCustRows}</tbody>
+          </table></div>
+        </div>`;
+    }
+
+    // ── Save data for Excel export ──
+    fcExportData = {
+      lastYear, fcYear, isCurrYear,
+      remainingQs, completedQs: isCurrYear ? [1,2,3,4].filter(q => lastYearHasQ.has(q)) : [],
+      aggYQ, aggYQP,
+      pcFcCurrYr, cyFcByQ, cyActualTotal, cyFcTotal,
+      pcForecast, fcQty,
+      custForecasts, custFcCurrYr,
+      growthPct: fcGrowth,
+      activeFilters: {
+        pcs: [...(fcProductClasses.size > 0 ? fcProductClasses : activePCs)],
+        progs: [...(fcPrograms.size > 0 ? fcPrograms : activeProgs)],
+      },
+    };
+
+    document.getElementById('mainContent').innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <h1 style="font-size:1.25rem;font-weight:700">🔮 Forecast – CRT Kvartalsdata</h1>
+        <span style="font-size:0.78rem;color:var(--atea-muted)">Baserat på historiska CRT-claims (${allYears[0]}–${lastYear}) → Forecast ${isCurrYear?lastYear+' kvarv. + ':''} ${fcYear}${fcPrograms.size > 0 ? ' · ' + [...fcPrograms].map(p => `<span class="badge-crt-prog">${esc(p)}</span>`).join(' ') : ''}</span>
+      </div>
+
+      <div class="fc-controls">
+        <div class="fc-control-group">
+          <span class="fc-control-label">📈 Tillväxt %:</span>
+          <input class="fc-input" id="fcGrowthInput" type="number" min="-50" max="200" value="${fcGrowth}"
+            oninput="fcUpdateGrowth(this.value)" />
+          <span style="font-size:0.78rem;color:var(--atea-muted)">%</span>
+        </div>
+        <div class="fc-control-group">
+          <span class="fc-control-label">👥 Topp kunder:</span>
+          <select class="fc-select" id="fcTopNSelect" onchange="fcUpdateTopN(this.value)">${topNOptions}</select>
+        </div>
+        <div class="fc-control-group" style="font-size:0.75rem;color:var(--atea-muted)">
+          Prognos: senaste kvartals-snitt (viktad mot nyare år) × (1+tillväxt%)
+        </div>
+        <div class="fc-control-group" style="margin-left:auto">
+          <button class="fc-export-btn" onclick="exportForecastExcel()">⬇ Exportera Excel</button>
+        </div>
+      </div>
+
+      ${pcPillsHtml}
+
+      <div class="fc-section-title"><span>📊</span> Historik + Kvartalsprognos</div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="chart-container" style="height:280px"><canvas id="fcChart"></canvas></div>
+        <div style="display:flex;gap:12px;margin-top:10px;font-size:0.76rem;flex-wrap:wrap">
+          ${chartYears.map((yr,i) => `<span><span style="display:inline-block;width:12px;height:12px;background:${yearColors[i]};border-radius:2px;margin-right:4px;vertical-align:middle"></span>${yr}${(isCurrYear && yr===lastYear)?' (faktiskt)':''}</span>`).join('')}
+          ${isCurrYear && remainingQs.length > 0 ? `<span><span style="display:inline-block;width:12px;height:12px;background:${cyFcColor};border-radius:2px;margin-right:4px;vertical-align:middle"></span>${lastYear} FC (${remainingQs.map(q=>'Q'+q).join('/')})</span>` : ''}
+          <span><span style="display:inline-block;width:12px;height:12px;background:${fcColor};border-radius:2px;margin-right:4px;vertical-align:middle"></span>Forecast ${fcYear}</span>
+        </div>
+      </div>
+
+      ${cyFcSectionHtml}
+
+      <div class="fc-section-title"><span>🖥</span> Forecast per produktklass – ${fcYear} (enheter)</div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr>
+            <th>Produktklass</th>
+            <th class="num">FC Q1</th><th class="num">FC Q2</th><th class="num">FC Q3</th><th class="num">FC Q4</th>
+            <th class="num">FC Totalt</th><th class="num">Faktiskt ${lastYear}</th><th class="num">Trend</th>
+          </tr></thead>
+          <tbody>
+            ${pcForecast.map(p => {
+              const trendHtml = p.trend === null ? '<span class="fc-trend-flat">–</span>'
+                : +p.trend > 0 ? `<span class="fc-trend-up">▲ +${p.trend}%</span>`
+                : +p.trend < 0 ? `<span class="fc-trend-down">▼ ${p.trend}%</span>`
+                : '<span class="fc-trend-flat">0%</span>';
+              return `<tr>
+                <td>${esc(p.pc)}</td>
+                ${p.fcArr.map(v=>`<td class="num"><span class="fc-badge-fc">${fmtNum(v)}</span></td>`).join('')}
+                <td class="num"><strong>${fmtNum(p.fcTot)}</strong></td>
+                <td class="num">${fmtNum(p.lastYrTotal)}</td>
+                <td class="num">${trendHtml}</td>
+              </tr>`;
+            }).join('')}
+            <tr class="total-row">
+              <td><strong>Totalt</strong></td>
+              ${fcQty.map(v=>`<td class="num"><strong>${fmtNum(v)}</strong></td>`).join('')}
+              <td class="num"><strong>${fmtNum(fcTotal)}</strong></td>
+              <td class="num">${fmtNum(lastYearQ.reduce((s,v)=>s+v,0))}</td>
+              <td class="num">–</td>
+            </tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="fc-section-title"><span>👥</span> Topp ${fcTopN || 'alla'} kunder – Forecast ${fcYear} (enheter)</div>
+      <div class="card">
+        <div class="table-wrap"><table class="overview-table">
+          <thead><tr>
+            <th>#</th><th>Kund</th>
+            <th class="num">FC Q1</th><th class="num">FC Q2</th><th class="num">FC Q3</th><th class="num">FC Q4</th>
+            <th class="num">FC Totalt</th><th class="num">Faktiskt ${lastYear}</th>
+          </tr></thead>
+          <tbody>
+            ${custForecasts.map((c, i) => `<tr>
+              <td style="color:var(--atea-muted);font-size:0.8rem">${i+1}</td>
+              <td>${esc(c.name)}</td>
+              ${c.fcArr.map(v=>`<td class="num"><span class="fc-badge-fc">${fmtNum(v)}</span></td>`).join('')}
+              <td class="num"><strong>${fmtNum(c.fcTot)}</strong></td>
+              <td class="num">${fmtNum(c.lastYr)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>`;
+
+    // ── Build chart ──
+    const datasets = chartYears.map((yr, yIdx) => ({
+      label: String(yr),
+      data: [
+        ...chartYears.flatMap((y, i) => i === yIdx
+          ? [1,2,3,4].map(q => {
+              const v = aggYQ[`${yr}|Q${q}`] || 0;
+              // For current year: only show actual for completed quarters
+              return (isCurrYear && yr === lastYear && !lastYearHasQ.has(q)) ? null : (v || null);
+            })
+          : [null, null, null, null]),
+        null, null, null, null,
+      ],
+      backgroundColor: yearColors[yIdx],
+      borderColor: yearColors[yIdx].replace(/[\d.]+\)$/, '1)'),
+      borderWidth: 1, borderRadius: 3,
+    }));
+
+    // Current year remaining FC dataset (orange) — only if applicable
+    if (isCurrYear && remainingQs.length > 0) {
+      const cyData = [
+        ...chartYears.flatMap(yr => {
+          if (yr !== lastYear) return [null, null, null, null];
+          return [1,2,3,4].map(q => lastYearHasQ.has(q) ? null : (cyFcByQ[q] || null));
+        }),
+        null, null, null, null, // not in next-year slots
+      ];
+      datasets.push({
+        label: `${lastYear} FC (kommande)`,
+        data: cyData,
+        backgroundColor: cyFcColor,
+        borderColor: '#ea580c',
+        borderWidth: 1, borderRadius: 3,
+      });
+    }
+
+    // Next year FC dataset (purple)
+    datasets.push({
+      label: `Forecast ${fcYear}`,
+      data: [...chartYears.flatMap(() => [null,null,null,null]), ...fcQty],
+      backgroundColor: fcColor,
+      borderColor: '#7c3aed',
+      borderWidth: 1, borderRadius: 3,
+    });
+
+    const fcCtx = document.getElementById('fcChart');
+    if (fcCtx) {
+      fcChart = new Chart(fcCtx, {
+        type: 'bar',
+        data: { labels: chartLabels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: {
+              label: c => ` ${c.dataset.label}: ${fmtNum(c.parsed.y)} st`,
+            }},
+            annotation: {
+              annotations: {
+                fcLine: {
+                  type: 'line',
+                  xMin: chartLabels.length - 4 - 0.5,
+                  xMax: chartLabels.length - 4 - 0.5,
+                  borderColor: '#7c3aed',
+                  borderWidth: 2,
+                  borderDash: [5, 3],
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 10 }, maxRotation: 45 } },
+            y: { grid: { color: gridColor }, ticks: { color: labelColor, font: { size: 11 }, callback: v => fmtNum(v) },
+                 title: { display: true, text: 'Antal enheter', color: labelColor, font: { size: 11 } } },
+          },
+          skipNull: true,
+        },
+      });
+    }
+  }
+
+  window.fcUpdateGrowth = function(val) {
+    const n = parseFloat(val);
+    if (!isNaN(n)) { fcGrowth = n; if (forecastData) renderForecast(forecastData); }
+  };
+  window.fcUpdateTopN = function(val) {
+    fcTopN = parseInt(val); if (forecastData) renderForecast(forecastData);
+  };
+  window.fcTogglePC = function(pc) {
+    if (fcProductClasses.has(pc)) fcProductClasses.delete(pc); else fcProductClasses.add(pc);
+    if (forecastData) renderForecast(forecastData);
+  };
+  window.fcSelectAllPCs = function() {
+    fcProductClasses = new Set(); if (forecastData) renderForecast(forecastData);
+  };
+  window.fcToggleProg = function(prog) {
+    if (fcPrograms.has(prog)) fcPrograms.delete(prog); else fcPrograms.add(prog);
+    if (forecastData) renderForecast(forecastData);
+  };
+  window.fcSelectAllProgs = function() {
+    fcPrograms = new Set(); if (forecastData) renderForecast(forecastData);
+  };
+
+  window.exportForecastExcel = function() {
+    if (typeof XLSX === 'undefined') { alert('XLSX-biblioteket laddas fortfarande, försök igen.'); return; }
+    if (!fcExportData) { alert('Öppna Forecast-vyn först.'); return; }
+
+    const {
+      lastYear, fcYear, isCurrYear, remainingQs, completedQs,
+      aggYQ, aggYQP, pcFcCurrYr, cyFcByQ, cyActualTotal, cyFcTotal,
+      pcForecast, fcQty, custForecasts, custFcCurrYr, growthPct, activeFilters,
+    } = fcExportData;
+
+    const wb = XLSX.utils.book_new();
+
+    // ── Helper: auto-width columns ──
+    function setColWidths(ws, rows) {
+      const widths = [];
+      rows.forEach(row => row.forEach((cell, i) => {
+        const len = cell != null ? String(cell).length : 0;
+        widths[i] = Math.max(widths[i] || 8, len + 2);
+      }));
+      ws['!cols'] = widths.map(w => ({ wch: Math.min(w, 40) }));
+    }
+
+    // ── Helper: style header row bold ──
+    function styleHeader(ws, headerRow) {
+      headerRow.forEach((_, ci) => {
+        const addr = XLSX.utils.encode_cell({ r: 0, c: ci });
+        if (ws[addr]) ws[addr].s = { font: { bold: true } };
+      });
+    }
+
+    // ── Sheet: Inställningar ──
+    const settingsData = [
+      ['Inställning', 'Värde'],
+      ['Tillväxt %', growthPct],
+      ['Exportdatum', new Date().toLocaleDateString('sv-SE')],
+      ['Datakälla', `CRT-claims (historik t.o.m. ${lastYear})`],
+      ['Forecast år', fcYear],
+      ['Aktiva produktklasser', activeFilters.pcs.join(', ')],
+      ['Aktiva program', activeFilters.progs.join(', ')],
+    ];
+    const settingsWs = XLSX.utils.aoa_to_sheet(settingsData);
+    setColWidths(settingsWs, settingsData);
+    XLSX.utils.book_append_sheet(wb, settingsWs, 'Inställningar');
+
+    // ── Sheets: Current year remaining (only when in current year) ──
+    if (isCurrYear && remainingQs.length > 0) {
+      // PC sheet
+      const actualHeaders = completedQs.map(q => `Q${q} Faktiskt`);
+      const fcHeaders     = remainingQs.map(q => `Q${q} FC`);
+      const pcHeader = ['Produktklass', ...actualHeaders, ...fcHeaders, 'Faktiskt+FC totalt'];
+      const pcRows   = pcFcCurrYr.map(p => {
+        const actual = completedQs.map(q => aggYQP[`${lastYear}|Q${q}|${p.pc}`] || 0);
+        const fc     = remainingQs.map(q => p.fcQs[q] || 0);
+        return [p.pc, ...actual, ...fc, actual.reduce((s,v)=>s+v,0)+fc.reduce((s,v)=>s+v,0)];
+      });
+      const pcTotalRow = [
+        'Totalt',
+        ...completedQs.map(q => aggYQ[`${lastYear}|Q${q}`] || 0),
+        ...remainingQs.map(q => cyFcByQ[q] || 0),
+        cyActualTotal + cyFcTotal,
+      ];
+      const pcData = [pcHeader, ...pcRows, pcTotalRow];
+      const pcWs   = XLSX.utils.aoa_to_sheet(pcData);
+      setColWidths(pcWs, pcData);
+      XLSX.utils.book_append_sheet(wb, pcWs, `${lastYear} Kvartal FC - PC`);
+
+      // Customer sheet
+      const custHeader = ['#', 'Kund', ...remainingQs.map(q=>`Q${q} FC`), 'FC Totalt', `Faktiskt ${lastYear}`];
+      const custData   = [custHeader, ...custFcCurrYr.map((c,i) => [i+1, c.name, ...c.fcArr, c.fcTot, c.lastYr])];
+      const custWs     = XLSX.utils.aoa_to_sheet(custData);
+      setColWidths(custWs, custData);
+      XLSX.utils.book_append_sheet(wb, custWs, `${lastYear} Kvartal FC - Kunder`);
+    }
+
+    // ── Sheet: Next year PC forecast ──
+    const pcNextHeader = ['Produktklass', 'FC Q1', 'FC Q2', 'FC Q3', 'FC Q4', 'FC Totalt', `Faktiskt ${lastYear}`, 'Trend %'];
+    const pcNextRows   = pcForecast.map(p => [
+      p.pc, ...p.fcArr, p.fcTot, p.lastYrTotal,
+      p.trend !== null ? parseFloat(p.trend) : '',
+    ]);
+    const lastYrTotal4 = [1,2,3,4].reduce((s,q) => s + (aggYQ[`${lastYear}|Q${q}`]||0), 0);
+    const pcNextTotal  = ['Totalt', ...fcQty, fcQty.reduce((s,v)=>s+v,0), lastYrTotal4, ''];
+    const pcNextData   = [pcNextHeader, ...pcNextRows, pcNextTotal];
+    const pcNextWs     = XLSX.utils.aoa_to_sheet(pcNextData);
+    setColWidths(pcNextWs, pcNextData);
+    XLSX.utils.book_append_sheet(wb, pcNextWs, `${fcYear} Forecast - PC`);
+
+    // ── Sheet: Next year customer forecast ──
+    const custNextHeader = ['#', 'Kund', 'FC Q1', 'FC Q2', 'FC Q3', 'FC Q4', 'FC Totalt', `Faktiskt ${lastYear}`];
+    const custNextData   = [custNextHeader, ...custForecasts.map((c,i) => [i+1, c.name, ...c.fcArr, c.fcTot, c.lastYr])];
+    const custNextWs     = XLSX.utils.aoa_to_sheet(custNextData);
+    setColWidths(custNextWs, custNextData);
+    XLSX.utils.book_append_sheet(wb, custNextWs, `${fcYear} Forecast - Kunder`);
+
+    // ── Download ──
+    const fname = `CRT_Forecast_${lastYear}-${fcYear}_${new Date().toISOString().slice(0,10)}.xlsx`;
+    XLSX.writeFile(wb, fname);
+  };
+
+  async function loadCategories() {
+    try {
+      const res  = await fetch('/api/apple-sales/categories');
+      const data = await res.json();
+      availableCats = (data.categories || []).sort();
+    } catch (_) {}
+  }
+
+  function catFilterHtml() {
+    if (!availableCats.length) return '';
+    const allActive = selectedCats.size === 0;
+    let html = `<div class="cat-filter">
+      <span class="cat-filter-label">Kategori:</span>
+      <button class="cat-pill-all${allActive?' active':''}" onclick="selectAllCats()">Alla</button>`;
+    // Group pills first
+    catGroups.forEach((g, idx) => {
+      const isActive = g.cats.every(c => selectedCats.has(c)) && g.cats.length > 0 && !allActive;
+      html += `<button class="cat-pill group-pill${isActive?' active':''}" onclick="toggleGroup(${idx})" title="${g.cats.join(', ')}">${g.name}</button>`;
+    });
+    // Individual cat pills
+    availableCats.forEach(cat => {
+      const active = !allActive && selectedCats.has(cat);
+      html += `<button class="cat-pill${active?' active':''}" onclick="toggleCat(${JSON.stringify(cat).replace(/"/g,'&quot;')})">${cat}</button>`;
+    });
+    html += `</div>`;
+    // Group editor toggle
+    html += `<div class="cat-group-editor">
+      <span class="cat-group-editor-toggle" onclick="toggleGroupEditor()">⚙ Hantera kategorigrupper ▾</span>
+      <div class="cat-group-form" id="catGroupForm">
+        ${catGroups.length > 0 ? `<div class="existing-groups">${catGroups.map((g,i) => `<span class="existing-group-tag">${esc(g.name)}<button class="cat-group-delete" onclick="deleteCatGroup(${i})" title="Ta bort">✕</button></span>`).join('')}</div>` : ''}
+        <div style="font-size:0.78rem;font-weight:600;margin-bottom:6px;color:var(--atea-muted)">Skapa ny grupp</div>
+        <input type="text" id="cgName" placeholder="Gruppnamn (t.ex. Mac)" />
+        <div class="cat-checkboxes" id="cgCheckboxes">
+          ${availableCats.map(c => `<label><input type="checkbox" value="${esc(c)}" id="cg_${esc(c.replace(/\W/g,'_'))}">${esc(c)}</label>`).join('')}
+        </div>
+        <button class="cat-group-save-btn" onclick="saveCatGroup()">💾 Spara grupp</button>
+      </div>
+    </div>`;
+    return html;
+  }
+
+  window.toggleGroupEditor = function() {
+    const f = document.getElementById('catGroupForm');
+    if (f) f.classList.toggle('open');
+  };
+
+  function reRenderCurrent() {
+    const d = fiscalYearMode ? fiscalOverviewData : overviewData;
+    if (currentView === 'combined')     { if (d) renderCombined(d);     return; }
+    if (currentView === 'crt-overview') { if (d) renderCrtOverview(d);  return; }
+    if (ovPeriod === 'year') { if (d) renderOverview(d); }
+    else { if (quarterlyData) renderQuarterly(quarterlyData); else loadQuarterly(); }
+  }
+
+  window.toggleCat = function(cat) {
+    if (selectedCats.has(cat)) { selectedCats.delete(cat); }
+    else { selectedCats.add(cat); }
+    reRenderCurrent();
+  };
+
+  window.toggleGroup = function(idx) {
+    const g = catGroups[idx];
+    if (!g) return;
+    const allSelected = g.cats.every(c => selectedCats.has(c));
+    if (allSelected) { g.cats.forEach(c => selectedCats.delete(c)); }
+    else             { g.cats.forEach(c => selectedCats.add(c)); }
+    reRenderCurrent();
+  };
+
+  window.selectAllCats = function() {
+    selectedCats = new Set();
+    reRenderCurrent();
+  };
+
+  window.saveCatGroup = function() {
+    const name = (document.getElementById('cgName')?.value || '').trim();
+    if (!name) { alert('Ange ett namn för gruppen.'); return; }
+    const checked = [...document.querySelectorAll('#cgCheckboxes input:checked')].map(cb => cb.value);
+    if (!checked.length) { alert('Välj minst en kategori.'); return; }
+    catGroups.push({ name, cats: checked });
+    localStorage.setItem('apple-sales-cat-groups', JSON.stringify(catGroups));
+    reRenderCurrent();
+  };
+
+  window.deleteCatGroup = function(idx) {
+    catGroups.splice(idx, 1);
+    localStorage.setItem('apple-sales-cat-groups', JSON.stringify(catGroups));
+    reRenderCurrent();
+  };
+
+  // ── CRT Program filter ────────────────────────────────────────────────────
+  async function loadPrograms() {
+    try {
+      const res  = await fetch('/api/apple-sales/programs');
+      const data = await res.json();
+      availableProgs = (data.programs || []).sort();
+    } catch (_) {}
+  }
+
+  // progFilterHtml(context) — 'main' (show in main chart section) or 'crt' (show in CRT section)
+  function progFilterHtml(context = 'main') {
+    if (!availableProgs.length) return '';
+    if (context === 'crt') {
+      // In CRT section: show same filter but more compact, labeled differently
+      const allActive = selectedProgs.size === 0;
+      let html = `<div class="cat-filter" style="margin-bottom:10px">
+        <span class="cat-filter-label">Filtrera program:</span>
+        <button class="prog-pill-all${allActive?' active':''}" onclick="selectAllProgs()">Alla</button>`;
+      progGroups.forEach((g, idx) => {
+        const isActive = g.progs.every(p => selectedProgs.has(p)) && g.progs.length > 0 && !allActive;
+        html += `<button class="prog-pill group-pill${isActive?' active':''}" onclick="toggleProgGroup(${idx})" title="${g.progs.join(', ')}">${esc(g.name)}</button>`;
+      });
+      availableProgs.forEach(prog => {
+        const active = !allActive && selectedProgs.has(prog);
+        html += `<button class="prog-pill${active?' active':''}" onclick="toggleProg(${JSON.stringify(prog).replace(/"/g,'&quot;')})">${esc(prog)}</button>`;
+      });
+      html += `</div>`;
+      // Group editor
+      html += `<div class="cat-group-editor" style="margin-bottom:12px">
+        <span class="cat-group-editor-toggle" onclick="toggleProgEditor()">⚙ Hantera programgrupper ▾</span>
+        <div class="cat-group-form" id="progGroupForm">
+          ${progGroups.length > 0 ? `<div class="existing-groups">${progGroups.map((g,i) => `<span class="existing-group-tag" style="background:#d9770622;border-color:#d9770666;color:#b45309">${esc(g.name)}<button class="cat-group-delete" onclick="deleteProgGroup(${i})" title="Ta bort">✕</button></span>`).join('')}</div>` : ''}
+          <div style="font-size:0.78rem;font-weight:600;margin-bottom:6px;color:var(--atea-muted)">Skapa ny programgrupp</div>
+          <input type="text" id="pgName" placeholder="Gruppnamn (t.ex. Education)" />
+          <div class="cat-checkboxes" id="pgCheckboxes">
+            ${availableProgs.map(p => `<label><input type="checkbox" value="${esc(p)}" id="pg_${esc(p.replace(/\W/g,'_'))}">${esc(p)}</label>`).join('')}
+          </div>
+          <button class="cat-group-save-btn" style="background:#d97706" onclick="saveProgGroup()">💾 Spara programgrupp</button>
+        </div>
+      </div>`;
+      return html;
+    }
+    // context === 'main': show only the program filter pills (no editor) as a compact row
+    if (!selectedProgs.size && !progGroups.length) return ''; // hide when nothing selected and no groups
+    const allActive = selectedProgs.size === 0;
+    let html = `<div class="cat-filter">
+      <span class="cat-filter-label" style="color:#b45309">🏅 CRT Program:</span>
+      <button class="prog-pill-all${allActive?' active':''}" onclick="selectAllProgs()">Alla</button>`;
+    progGroups.forEach((g, idx) => {
+      const isActive = g.progs.every(p => selectedProgs.has(p)) && g.progs.length > 0 && !allActive;
+      html += `<button class="prog-pill group-pill${isActive?' active':''}" onclick="toggleProgGroup(${idx})">${esc(g.name)}</button>`;
+    });
+    availableProgs.forEach(prog => {
+      const active = !allActive && selectedProgs.has(prog);
+      html += `<button class="prog-pill${active?' active':''}" onclick="toggleProg(${JSON.stringify(prog).replace(/"/g,'&quot;')})">${esc(prog)}</button>`;
+    });
+    html += `</div>`;
+    return html;
+  }
+
+  window.toggleProgEditor = function() {
+    const f = document.getElementById('progGroupForm');
+    if (f) f.classList.toggle('open');
+  };
+
+  window.toggleProg = function(prog) {
+    if (selectedProgs.has(prog)) { selectedProgs.delete(prog); }
+    else { selectedProgs.add(prog); }
+    reRenderCurrent();
+  };
+
+  window.toggleProgGroup = function(idx) {
+    const g = progGroups[idx];
+    if (!g) return;
+    const allSelected = g.progs.every(p => selectedProgs.has(p));
+    if (allSelected) { g.progs.forEach(p => selectedProgs.delete(p)); }
+    else             { g.progs.forEach(p => selectedProgs.add(p)); }
+    reRenderCurrent();
+  };
+
+  window.selectAllProgs = function() {
+    selectedProgs = new Set();
+    reRenderCurrent();
+  };
+
+  window.saveProgGroup = function() {
+    const name = (document.getElementById('pgName')?.value || '').trim();
+    if (!name) { alert('Ange ett namn för programgruppen.'); return; }
+    const checked = [...document.querySelectorAll('#pgCheckboxes input:checked')].map(cb => cb.value);
+    if (!checked.length) { alert('Välj minst ett program.'); return; }
+    progGroups.push({ name, progs: checked });
+    localStorage.setItem('apple-sales-prog-groups', JSON.stringify(progGroups));
+    reRenderCurrent();
+  };
+
+  window.deleteProgGroup = function(idx) {
+    progGroups.splice(idx, 1);
+    localStorage.setItem('apple-sales-prog-groups', JSON.stringify(progGroups));
+    reRenderCurrent();
+  };
+
+  window.goPage = function (n) {
+    page = n;
+    loadDataTab();
+    document.querySelector('.main-content').scrollTo({ top: 0 });
+  };
+
+  // ── OneDrive refresh (force cache bust + reload) ──────────────────────────
+  window.refreshData = async function () {
+    const btn = document.getElementById('refreshBtn');
+    const status = document.getElementById('refreshStatus');
+    btn.disabled = true; btn.textContent = '⏳ Uppdaterar…';
+    status.style.color = 'var(--text-muted)'; status.textContent = '';
+    try {
+      await fetch('/api/apple-sales/refresh', { method: 'POST' });
+      status.style.color = '#15803d'; status.textContent = '✓ Cache rensad';
+      await loadFileList();
+    } catch (e) {
+      status.style.color = '#dc2626'; status.textContent = '⚠️ ' + e.message;
+    } finally {
+      btn.disabled = false; btn.textContent = '🔄 Uppdatera från OneDrive';
+    }
+  };
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  Promise.all([loadCategories(), loadPrograms()]).then(() => loadFileList());
+})();
+</script>
+</body>
+</html>

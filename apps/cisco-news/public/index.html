@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Cisco Nyheter – Atea</title>
+  <style>
+    /* ── Tokens ────────────────────────────────────────────────────── */
+    :root {
+      --atea-green:      #008A00;
+      --atea-green-lite: #7BC87A;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         #fff;
+      --border:          #E5E7EB;
+      --cisco-blue:      #049FD9;
+      --cisco-dark:      #005073;
+      --shadow:          0 1px 4px rgba(0,0,0,.06);
+      --shadow-hover:    0 8px 24px rgba(0,0,0,.12);
+      --radius:          12px;
+      --radius-sm:       8px;
+    }
+    [data-theme="dark"] {
+      --atea-bg:  #111827;
+      --text:     #F9FAFB;
+      --text-muted: #9CA3AF;
+      --card-bg:  #1F2937;
+      --border:   #374151;
+      --shadow:   0 1px 4px rgba(0,0,0,.3);
+      --shadow-hover: 0 8px 24px rgba(0,0,0,.5);
+    }
+
+    /* ── Reset ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--atea-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; border: none; background: none; font-family: inherit; }
+    img { max-width: 100%; display: block; }
+
+    /* ── Header ────────────────────────────────────────────────────── */
+    header {
+      background: var(--atea-dark);
+      color: #fff;
+      height: 60px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 16px;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .atea-logo img { height: 24px; }
+    .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,.18); }
+    .header-subtitle { font-size: .92rem; font-weight: 600; color: rgba(255,255,255,.9); display: flex; align-items: center; gap: 6px; }
+    .header-nav { display: flex; align-items: center; gap: 2px; flex: 1; justify-content: center; overflow: hidden; }
+    .nav-link {
+      color: rgba(255,255,255,.7);
+      font-size: .82rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+      transition: all .15s;
+    }
+    .nav-link:hover  { color: #fff; background: rgba(255,255,255,.1); }
+    .nav-link.active { background: rgba(123,200,122,.15); color: var(--atea-green-lite); }
+    .header-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      background: rgba(255,255,255,.08);
+      color: rgba(255,255,255,.85);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: .78rem;
+      font-weight: 600;
+      transition: background .15s;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,.16); }
+    .ctrl-btn.active { background: rgba(123,200,122,.25); color: var(--atea-green-lite); }
+
+    /* ── Page layout ───────────────────────────────────────────────── */
+    .page { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+
+    /* ── Hero bar ──────────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, var(--cisco-dark) 0%, var(--cisco-blue) 100%);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hero-left { display: flex; align-items: center; gap: 16px; }
+    .cisco-logo-wrap {
+      width: 52px; height: 52px;
+      background: rgba(255,255,255,.15);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+    }
+    .hero h1 { font-size: 1.35rem; font-weight: 700; color: #fff; }
+    .hero p  { font-size: .88rem; color: rgba(255,255,255,.75); margin-top: 3px; }
+    .hero-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .meta-chip {
+      background: rgba(255,255,255,.15);
+      color: rgba(255,255,255,.9);
+      border-radius: 100px;
+      padding: 4px 12px;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+
+    /* ── Toolbar ───────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .search-wrap {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 38px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: .9rem;
+      font-family: inherit;
+      transition: border-color .15s, box-shadow .15s;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--cisco-blue); box-shadow: 0 0 0 3px rgba(4,159,217,.15); }
+
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-tab {
+      padding: 7px 14px;
+      border-radius: 100px;
+      border: 1.5px solid var(--border);
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--card-bg);
+      transition: all .15s;
+    }
+    .filter-tab:hover  { border-color: var(--cisco-blue); color: var(--cisco-blue); }
+    .filter-tab.active { border-color: var(--cisco-blue); background: var(--cisco-blue); color: #fff; }
+
+    .refresh-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-muted);
+      font-size: .82rem;
+      font-weight: 600;
+      transition: all .15s;
+    }
+    .refresh-btn:hover:not(:disabled) { border-color: var(--cisco-blue); color: var(--cisco-blue); }
+    .refresh-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .refresh-btn svg { transition: transform .5s; }
+    .refresh-btn.spinning svg { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Status strip ──────────────────────────────────────────────── */
+    .status-bar {
+      font-size: .8rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #9CA3AF;
+      flex-shrink: 0;
+    }
+    .status-dot.ok  { background: #22C55E; }
+    .status-dot.err { background: #EF4444; }
+
+    /* ── News grid ─────────────────────────────────────────────────── */
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    /* ── News card ─────────────────────────────────────────────────── */
+    .news-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: transform .18s, box-shadow .18s, border-color .18s;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .news-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--cisco-blue);
+    }
+    .news-card:hover .card-read-more { color: var(--cisco-blue); }
+
+    .card-img-wrap {
+      width: 100%;
+      height: 180px;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--cisco-dark), var(--cisco-blue));
+      position: relative;
+      flex-shrink: 0;
+    }
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .3s;
+    }
+    .news-card:hover .card-img-wrap img { transform: scale(1.04); }
+    .card-img-placeholder {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+      opacity: .4;
+    }
+
+    .card-body { padding: 16px 18px 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+    .card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-source {
+      font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+      color: var(--cisco-blue); background: rgba(4,159,217,.1);
+      padding: 2px 8px; border-radius: 100px;
+    }
+    .card-category {
+      font-size: .72rem; color: var(--text-muted);
+      padding: 2px 8px; border: 1px solid var(--border); border-radius: 100px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;
+    }
+    .card-date { font-size: .72rem; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+
+    .card-title {
+      font-size: .98rem; font-weight: 700; line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-excerpt {
+      font-size: .83rem; color: var(--text-muted); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+      flex: 1;
+    }
+    .card-read-more {
+      font-size: .8rem; font-weight: 600; color: var(--text-muted);
+      display: flex; align-items: center; gap: 4px;
+      margin-top: 4px;
+      transition: color .15s;
+    }
+
+    /* ── Featured (first card) ─────────────────────────────────────── */
+    .news-card.featured {
+      grid-column: 1 / -1;
+      flex-direction: row;
+    }
+    .news-card.featured .card-img-wrap {
+      width: 380px;
+      height: auto;
+      flex-shrink: 0;
+    }
+    .news-card.featured .card-title { font-size: 1.2rem; -webkit-line-clamp: 4; }
+    .news-card.featured .card-excerpt { -webkit-line-clamp: 5; }
+    @media (max-width: 680px) {
+      .news-card.featured { flex-direction: column; }
+      .news-card.featured .card-img-wrap { width: 100%; height: 200px; }
+    }
+
+    /* ── Empty / error / loading ────────────────────────────────────── */
+    .state-box {
+      grid-column: 1 / -1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; padding: 60px 24px; text-align: center;
+    }
+    .state-box .state-icon { font-size: 3rem; }
+    .state-box h3 { font-size: 1.1rem; font-weight: 700; }
+    .state-box p  { font-size: .88rem; color: var(--text-muted); max-width: 380px; line-height: 1.6; }
+    .skeleton { background: linear-gradient(90deg, var(--border) 25%, var(--atea-bg) 50%, var(--border) 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 6px; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+    .skeleton-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .skel-img   { height: 180px; }
+    .skel-body  { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .skel-line  { height: 12px; border-radius: 4px; }
+
+    /* ── Pagination ────────────────────────────────────────────────── */
+    .pagination {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 40px; flex-wrap: wrap;
+    }
+    .page-btn {
+      min-width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--card-bg); color: var(--text-muted);
+      font-size: .85rem; font-weight: 600;
+      padding: 0 8px;
+      transition: all .15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--cisco-blue); color: var(--cisco-blue); }
+    .page-btn.active { border-color: var(--cisco-blue); background: var(--cisco-blue); color: #fff; }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/"><img src="/atea.png" alt="Atea"/></a>
+    <div class="header-divider"></div>
+    <div class="header-subtitle"><span>📡</span> Cisco Nyheter</div>
+  </div>
+  <nav class="header-nav" id="appNav"></nav>
+  <div class="header-controls">
+    <button class="ctrl-btn" onclick="window.toggleTheme && window.toggleTheme()" title="Växla tema">🌙</button>
+    <div style="display:flex;align-items:center;background:rgba(255,255,255,.08);border-radius:6px">
+      <button class="ctrl-btn" id="langBtnSv" onclick="window.applyLang && window.applyLang('sv')">SV</button>
+      <button class="ctrl-btn" id="langBtnEn" onclick="window.applyLang && window.applyLang('en')">EN</button>
+    </div>
+    <div id="graphUserChip"></div>
+  </div>
+</header>
+<script src="/shared.js"></script>
+
+<!-- ── Page ────────────────────────────────────────────────────────── -->
+<main class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="cisco-logo-wrap">📡</div>
+      <div>
+        <h1>Cisco Newsroom</h1>
+        <p>Press releases, bloggar och produktnyheter direkt från Cisco</p>
+      </div>
+    </div>
+    <div class="hero-meta">
+      <span class="meta-chip" id="heroCount">Laddar…</span>
+      <span class="meta-chip" id="heroCached"></span>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg>
+      <input class="search-input" type="search" id="searchInput" placeholder="Sök nyheter…" oninput="onSearch()"/>
+    </div>
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" data-source="all" onclick="setSource('all')">Alla</button>
+      <button class="filter-tab" data-source="Blog" onclick="setSource('Blog')">Blogg</button>
+      <button class="filter-tab" data-source="Security" onclick="setSource('Security')">Security</button>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadNews(true)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Uppdatera
+    </button>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Hämtar nyheter…</span>
+  </div>
+
+  <!-- News grid -->
+  <div class="news-grid" id="newsGrid">
+    <!-- Skeleton placeholders (6x) -->
+    <div class="skeleton-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line" style="width:30%"></div><div class="skeleton skel-line" style="width:90%"></div><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div></div></div>
+    <div class="skeleton-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line" style="width:30%"></div><div class="skeleton skel-line" style="width:90%"></div><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div></div></div>
+    <div class="skeleton-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line" style="width:30%"></div><div class="skeleton skel-line" style="width:90%"></div><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div></div></div>
+    <div class="skeleton-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line" style="width:30%"></div><div class="skeleton skel-line" style="width:90%"></div><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div></div></div>
+    <div class="skeleton-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line" style="width:30%"></div><div class="skeleton skel-line" style="width:90%"></div><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div></div></div>
+    <div class="skeleton-card"><div class="skeleton skel-img"></div><div class="skel-body"><div class="skeleton skel-line" style="width:30%"></div><div class="skeleton skel-line" style="width:90%"></div><div class="skeleton skel-line" style="width:80%"></div><div class="skeleton skel-line" style="width:60%"></div></div></div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" id="pagination"></div>
+
+</main>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────
+var allItems   = [];
+var filtered   = [];
+var activeSource = 'all';
+var currentPage  = 1;
+var PAGE_SIZE    = 18;
+
+// ── Helpers ─────────────────────────────────────────────────────────
+function formatDate(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = (now - d) / 1000;
+    if (diff < 60)    return 'Just nu';
+    if (diff < 3600)  return Math.floor(diff/60) + ' min sedan';
+    if (diff < 86400) return Math.floor(diff/3600) + ' tim sedan';
+    if (diff < 172800) return 'Igår';
+    return d.toLocaleDateString('sv-SE', { day:'numeric', month:'short', year:'numeric' });
+  } catch { return ''; }
+}
+
+function highlight(text, query) {
+  if (!query) return text;
+  const re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+  return text.replace(re, '<mark style="background:rgba(4,159,217,.25);border-radius:2px;padding:0 1px">$1</mark>');
+}
+
+// ── Render ──────────────────────────────────────────────────────────
+function renderCards(items, query) {
+  if (!items.length) {
+    return `<div class="state-box">
+      <div class="state-icon">🔍</div>
+      <h3>Inga nyheter hittades</h3>
+      <p>Prova ett annat sökord eller välj en annan källa.</p>
+    </div>`;
+  }
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const page  = items.slice(start, start + PAGE_SIZE);
+
+  return page.map(function(item, idx) {
+    var isFeatured = (idx === 0 && start === 0 && !query);
+    var titleHl    = highlight(item.title, query);
+    var excerptHl  = highlight(item.excerpt, query);
+    var dateStr    = formatDate(item.pubDate);
+
+    var imgHtml = '';
+    if (item.image) {
+      imgHtml = '<img src="' + item.image + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+    }
+
+    return '<a class="news-card' + (isFeatured ? ' featured' : '') + '" href="' + item.link + '" target="_blank" rel="noopener">' +
+      '<div class="card-img-wrap">' +
+        imgHtml +
+        '<div class="card-img-placeholder">📡</div>' +
+      '</div>' +
+      '<div class="card-body">' +
+        '<div class="card-meta">' +
+          '<span class="card-source">' + item.source + '</span>' +
+          (item.category ? '<span class="card-category">' + item.category + '</span>' : '') +
+          (dateStr ? '<span class="card-date">' + dateStr + '</span>' : '') +
+        '</div>' +
+        '<div class="card-title">' + titleHl + '</div>' +
+        (item.excerpt ? '<div class="card-excerpt">' + excerptHl + '</div>' : '') +
+        '<div class="card-read-more">Läs mer ' +
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
+        '</div>' +
+      '</div>' +
+    '</a>';
+  }).join('');
+}
+
+function renderPagination(total, query) {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+
+  var html = '';
+  html += '<button class="page-btn" onclick="goPage(' + (currentPage-1) + ')" ' + (currentPage<=1?'disabled':'') + '>‹</button>';
+
+  var start = Math.max(1, currentPage - 2);
+  var end   = Math.min(pages, currentPage + 2);
+  if (start > 1) html += '<button class="page-btn" onclick="goPage(1)">1</button>' + (start>2?'<span style="color:var(--text-muted);padding:0 4px">…</span>':'');
+  for (var p = start; p <= end; p++) {
+    html += '<button class="page-btn' + (p===currentPage?' active':'') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  }
+  if (end < pages) html += (end<pages-1?'<span style="color:var(--text-muted);padding:0 4px">…</span>':'') + '<button class="page-btn" onclick="goPage(' + pages + ')">' + pages + '</button>';
+  html += '<button class="page-btn" onclick="goPage(' + (currentPage+1) + ')" ' + (currentPage>=pages?'disabled':'') + '>›</button>';
+  html += '<span style="font-size:.8rem;color:var(--text-muted);margin-left:8px">' + total + ' artiklar</span>';
+
+  document.getElementById('pagination').innerHTML = html;
+}
+
+function applyFiltersAndRender() {
+  var query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+  filtered = allItems.filter(function(item) {
+    if (activeSource !== 'all' && item.source !== activeSource) return false;
+    if (!query) return true;
+    return (item.title + ' ' + item.excerpt + ' ' + item.category)
+      .toLowerCase().includes(query);
+  });
+
+  document.getElementById('newsGrid').innerHTML = renderCards(filtered, query);
+  renderPagination(filtered.length, query);
+}
+
+// ── Actions ─────────────────────────────────────────────────────────
+function goPage(p) {
+  currentPage = p;
+  applyFiltersAndRender();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setSource(src) {
+  activeSource = src;
+  currentPage = 1;
+  document.querySelectorAll('.filter-tab').forEach(function(btn) {
+    btn.classList.toggle('active', btn.dataset.source === src);
+  });
+  applyFiltersAndRender();
+}
+
+function onSearch() {
+  currentPage = 1;
+  applyFiltersAndRender();
+}
+
+// ── Data fetch ───────────────────────────────────────────────────────
+async function loadNews(forceRefresh) {
+  var btn  = document.getElementById('refreshBtn');
+  var dot  = document.getElementById('statusDot');
+  var text = document.getElementById('statusText');
+  var endpoint = '/api/cisco-news' + (forceRefresh ? '?refresh=1' : '');
+
+  btn.disabled = true;
+  btn.classList.add('spinning');
+  dot.className  = 'status-dot';
+  text.textContent = 'Hämtar nyheter…';
+
+  try {
+    var res  = await fetch(endpoint);
+    var data = await res.json();
+
+    if (!data.ok) throw new Error(data.error || 'Okänt fel');
+
+    allItems = data.items || [];
+    currentPage = 1;
+    applyFiltersAndRender();
+
+    // Update hero
+    document.getElementById('heroCount').textContent = allItems.length + ' artiklar';
+    var cachedAt = data.cachedAt ? new Date(data.cachedAt) : null;
+    document.getElementById('heroCached').textContent = cachedAt
+      ? 'Uppdaterad ' + formatDate(cachedAt.toISOString())
+      : '';
+
+    // Status bar
+    dot.className  = 'status-dot ok';
+    text.textContent = allItems.length + ' nyheter hämtade' +
+      (cachedAt ? ' · Cache: ' + cachedAt.toLocaleTimeString('sv-SE', {hour:'2-digit',minute:'2-digit'}) : '');
+
+  } catch (err) {
+    console.error('[cisco-news]', err);
+    dot.className  = 'status-dot err';
+    text.textContent = 'Kunde inte hämta nyheter: ' + err.message;
+
+    document.getElementById('newsGrid').innerHTML =
+      '<div class="state-box">' +
+        '<div class="state-icon">⚠️</div>' +
+        '<h3>Kunde inte hämta nyheter</h3>' +
+        '<p>' + err.message + '<br>Kontrollera din internetanslutning och försök igen.</p>' +
+        '<button class="refresh-btn" onclick="loadNews(true)" style="margin-top:8px">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>' +
+          'Försök igen' +
+        '</button>' +
+      '</div>';
+    document.getElementById('heroCount').textContent = 'Fel';
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('spinning');
+  }
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────
+loadNews(false);
+</script>
+</body>
+</html>

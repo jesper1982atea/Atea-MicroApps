@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skolutrullning – Atea</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --atea-green:      #008A00;
+      --atea-green-lite: #7BC87A;
+      --atea-blue:       #1D6FA4;
+      --atea-blue-lite:  #5BA3D9;
+      --atea-gray:       #737D85;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --atea-border:     #DDE1E0;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         white;
+    }
+
+    [data-theme="dark"] {
+      --atea-bg:     #111318;
+      --atea-border: #2A2D38;
+      --text:        #E2E4E2;
+      --text-muted:  #8B929A;
+      --card-bg:     #1C1F28;
+    }
+    [data-theme="dark"] body            { background: #111318; }
+    [data-theme="dark"] .card           { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] header          { background: #0D0F14; }
+    [data-theme="dark"] table thead tr  { background: #252830; }
+    [data-theme="dark"] table thead th  { background: #252830; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr  { border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr:hover { background: #252830; }
+    [data-theme="dark"] td              { color: #E2E4E2; }
+    [data-theme="dark"] select,
+    [data-theme="dark"] input[type=search],
+    [data-theme="dark"] input[type=text] { background: #1C1F28 !important; color: #E2E4E2 !important; border-color: #2A2D38 !important; }
+    [data-theme="dark"] .filter-section { border-color: #2A2D38; }
+    [data-theme="dark"] .stat-card      { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .table-wrap     { border-color: #2A2D38; }
+    [data-theme="dark"] .pill           { background: #252830; border-color: #2A2D38; color: #8B929A; }
+    [data-theme="dark"] .pill:hover     { background: #2e3240; color: #E2E4E2; }
+    [data-theme="dark"] .pill.active    { background: rgba(29,111,164,0.25); border-color: var(--atea-blue-lite); color: var(--atea-blue-lite); }
+    [data-theme="dark"] .pill-all       { background: #252830; border-color: #2A2D38; color: #8B929A; }
+    [data-theme="dark"] .pill-all.active { background: rgba(29,111,164,0.25); border-color: var(--atea-blue-lite); color: var(--atea-blue-lite); }
+    [data-theme="dark"] .filter-label   { color: #8B929A; }
+    [data-theme="dark"] .detail-panel   { background: #1a1d24; border-color: #2A2D38; }
+    [data-theme="dark"] .detail-row     { border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .detail-key     { color: #8B929A; }
+    [data-theme="dark"] .detail-val     { color: #E2E4E2; }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+           background: var(--atea-bg); color: var(--text); min-height: 100vh; }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--atea-dark); color: white;
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      height: 60px; box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-left    { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .atea-logo img  { height: 28px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+    .header-subtitle { font-size: 0.85rem; font-weight: 600; color: rgba(255,255,255,0.75);
+                       display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .header-nav { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; }
+    .nav-link {
+      display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 7px;
+      text-decoration: none; color: rgba(255,255,255,0.7); font-size: 0.82rem; font-weight: 500;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .nav-link:hover  { background: rgba(255,255,255,0.08); color: white; }
+    .nav-link.active { background: rgba(123,200,122,0.15); color: var(--atea-green-lite); }
+
+    /* ── LAYOUT ── */
+    .page-wrap { max-width: 1600px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    /* ── STAT CARDS ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card-bg); border: 1px solid var(--atea-border); border-radius: 12px;
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--atea-blue); line-height: 1.1; }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+    .stat-card.green .stat-value { color: var(--atea-green); }
+    .stat-card.orange .stat-value { color: #d97706; }
+    .stat-card.red .stat-value { color: #dc2626; }
+
+    /* ── FILTER CARD ── */
+    .card {
+      background: var(--card-bg); border: 1px solid var(--atea-border); border-radius: 14px;
+      padding: 18px 20px; margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--atea-blue); flex-shrink: 0; }
+
+    .filter-grid {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .filter-section {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--atea-border);
+    }
+    .filter-section:last-child { border-bottom: none; padding-bottom: 0; }
+    .filter-label {
+      font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.04em; min-width: 120px; flex-shrink: 0;
+    }
+    .pill, .pill-all {
+      padding: 4px 11px; border-radius: 20px; border: 1px solid var(--atea-border);
+      background: var(--card-bg); color: var(--text); font-size: 0.78rem; font-weight: 500;
+      cursor: pointer; transition: all 0.14s; user-select: none;
+    }
+    .pill:hover { background: #eef2ff; border-color: var(--atea-blue); color: var(--atea-blue); transform: translateY(-1px); }
+    .pill.active {
+      background: var(--atea-blue); border-color: var(--atea-blue); color: white;
+      box-shadow: 0 2px 6px rgba(29,111,164,0.35);
+    }
+    .pill.active:hover { background: #1560a0; transform: translateY(-1px); }
+    .pill-all.active {
+      background: #e8f0fa; border-color: var(--atea-blue); color: var(--atea-blue); font-weight: 700;
+    }
+    [data-theme="dark"] .pill:hover { background: #1e2a3a; border-color: var(--atea-blue-lite); color: var(--atea-blue-lite); }
+
+    .filter-selects { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    select {
+      padding: 6px 28px 6px 10px; border-radius: 8px; border: 1px solid var(--atea-border);
+      background: var(--card-bg); color: var(--text); font-size: 0.82rem; cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23737D85'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    input[type=search] {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--atea-border);
+      background: var(--card-bg); color: var(--text); font-size: 0.82rem; width: 220px;
+    }
+
+    .filter-actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    .btn-clear-filters {
+      padding: 5px 14px; border-radius: 8px; border: 1px solid var(--atea-border);
+      background: transparent; color: var(--text-muted); font-size: 0.78rem; cursor: pointer;
+      transition: all 0.14s;
+    }
+    .btn-clear-filters:hover { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+    .result-count { font-size: 0.8rem; color: var(--text-muted); margin-left: auto; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--atea-border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead th {
+      padding: 10px 12px; text-align: left; font-size: 0.72rem; font-weight: 700;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;
+      background: #f9fafb; border-bottom: 1px solid var(--atea-border);
+      white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    thead th:hover { background: #f0f4f8; color: var(--atea-blue); }
+    thead th.sorted-asc::after  { content: ' ▲'; font-size: 0.65rem; }
+    thead th.sorted-desc::after { content: ' ▼'; font-size: 0.65rem; }
+    tbody tr { border-bottom: 1px solid var(--atea-border); cursor: pointer; transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f0f6ff; }
+    [data-theme="dark"] tbody tr:hover { background: #252830; }
+    td { padding: 9px 12px; vertical-align: top; }
+    td.kundnamn { font-weight: 600; max-width: 180px; }
+    td.volym { text-align: right; font-weight: 600; }
+
+    /* ── STATUS BADGES ── */
+    .badge {
+      display: inline-block; padding: 2px 9px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 600; white-space: nowrap;
+    }
+    .badge-registrerad    { background: #f3f4f6; color: #374151; }
+    .badge-invantar       { background: #fef9c3; color: #854d0e; }
+    .badge-pilot          { background: #ede9fe; color: #5b21b6; }
+    .badge-cr             { background: #dbeafe; color: #1e40af; }
+    .badge-overlats       { background: #d1fae5; color: #065f46; }
+    .badge-utlevererad    { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .badge-default        { background: #f3f4f6; color: #374151; }
+    .badge-ok             { background: #d1fae5; color: #065f46; font-size: 0.68rem; }
+    .badge-nodata         { background: #f3f4f6; color: #9ca3af; font-size: 0.68rem; }
+    [data-theme="dark"] .badge-registrerad  { background: #252830; color: #8B929A; }
+    [data-theme="dark"] .badge-invantar     { background: #2d2200; color: #fbbf24; }
+    [data-theme="dark"] .badge-pilot        { background: #1e1040; color: #a78bfa; }
+    [data-theme="dark"] .badge-cr           { background: #0f1e38; color: #60a5fa; }
+    [data-theme="dark"] .badge-overlats     { background: #0a2018; color: #34d399; }
+    [data-theme="dark"] .badge-utlevererad  { background: #0a2a10; color: #4ade80; }
+    [data-theme="dark"] .badge-ok           { background: #0a2018; color: #34d399; }
+    [data-theme="dark"] .badge-nodata       { background: #252830; color: #6B7280; }
+
+    /* ── PROGRESS BAR ── */
+    .pct-bar { display: flex; align-items: center; gap: 6px; }
+    .pct-track { flex: 1; min-width: 60px; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+    .pct-fill  { height: 100%; border-radius: 3px; background: var(--atea-green); transition: width 0.3s; }
+    .pct-fill.orange { background: #f59e0b; }
+    .pct-fill.red    { background: #ef4444; }
+    .pct-num { font-size: 0.72rem; color: var(--text-muted); width: 28px; text-align: right; flex-shrink: 0; }
+    [data-theme="dark"] .pct-track { background: #2A2D38; }
+
+    /* ── VENDOR TAGS ── */
+    .vendor-tag {
+      display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 0.7rem;
+      font-weight: 600; background: #e0f2fe; color: #0369a1; margin: 1px;
+    }
+    [data-theme="dark"] .vendor-tag { background: #0c1e2e; color: #38bdf8; }
+
+    /* ── DETAIL PANEL ── */
+    .detail-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 100; align-items: flex-start; justify-content: flex-end;
+    }
+    .detail-overlay.open { display: flex; }
+    .detail-panel {
+      width: min(560px, 100vw); height: 100vh; overflow-y: auto;
+      background: var(--card-bg); border-left: 1px solid var(--atea-border);
+      box-shadow: -8px 0 32px rgba(0,0,0,0.15); padding: 0;
+      display: flex; flex-direction: column;
+    }
+    .detail-header {
+      padding: 20px 24px 16px; background: linear-gradient(135deg, #1D6FA4 0%, #1a5d8f 100%);
+      color: white; position: sticky; top: 0; z-index: 5;
+    }
+    .detail-header h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    .detail-header p  { font-size: 0.8rem; opacity: 0.8; }
+    .detail-close {
+      position: absolute; top: 16px; right: 16px;
+      background: rgba(255,255,255,0.15); border: none; color: white;
+      border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
+      font-size: 1rem; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .detail-close:hover { background: rgba(255,255,255,0.3); }
+    .detail-body { padding: 16px 24px; flex: 1; }
+    .detail-section { margin-bottom: 20px; }
+    .detail-section-title {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--atea-blue); margin-bottom: 8px; padding-bottom: 4px;
+      border-bottom: 2px solid rgba(29,111,164,0.15);
+    }
+    .detail-row {
+      display: flex; gap: 10px; padding: 7px 0;
+      border-bottom: 1px solid var(--atea-border); font-size: 0.83rem;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-key { color: var(--text-muted); min-width: 160px; flex-shrink: 0; font-size: 0.8rem; }
+    .detail-val { color: var(--text); font-weight: 500; }
+
+    /* ── EMPTY / LOADING ── */
+    .empty-state {
+      text-align: center; padding: 60px 20px; color: var(--text-muted);
+    }
+    .empty-state svg { width: 48px; height: 48px; margin: 0 auto 12px; opacity: 0.3; display: block; }
+    .loading-state { text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.9rem; }
+
+    @media (max-width: 768px) {
+      .page-wrap { padding: 12px 12px 48px; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .filter-label { min-width: 80px; font-size: 0.65rem; }
+      .header-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Login wall – shown when no Graph token -->
+<div id="loginWall" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--bg, #f5f7fa);align-items:center;justify-content:center">
+  <div style="text-align:center;max-width:400px;padding:48px 36px;background:var(--card-bg,#fff);border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,0.12)">
+    <div style="font-size:3rem;margin-bottom:16px">🔐</div>
+    <h2 style="margin:0 0 10px;font-size:1.3rem;color:var(--text-main,#111)">Inloggning krävs</h2>
+    <p style="margin:0 0 24px;color:var(--text-muted,#666);font-size:0.92rem;line-height:1.5">
+      Den här appen hämtar data direkt från SharePoint via Microsoft Graph.<br>
+      Du behöver logga in med ditt Microsoft-konto i Inställningar.
+    </p>
+    <a href="/app/admin/" target="_blank"
+      style="display:inline-block;padding:11px 28px;background:#004F97;color:#fff;border-radius:8px;font-weight:700;font-size:0.95rem;text-decoration:none">
+      Öppna Inställningar →
+    </a>
+    <p style="margin:16px 0 0;font-size:0.78rem;color:var(--text-muted,#999)">
+      Klicka sedan på <strong>↻ Uppdatera från SharePoint</strong> när du loggat in.
+    </p>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/">
+      <img src="/atea.png" alt="Atea" />
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-subtitle">
+      🏫 Skolutrullning
+    </span>
+  </div>
+  <nav class="header-nav" id="appNav"></nav>
+  <div style="display:flex;align-items:center;gap:6px;margin-left:16px">
+    <button onclick="window.toggleTheme()" title="Växla tema"
+      style="background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:6px;font-size:1rem;color:rgba(255,255,255,0.7);transition:all 0.15s;line-height:1"
+      onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'"
+      id="themeToggleBtn">🌙</button>
+  </div>
+</header>
+
+<div class="page-wrap">
+
+  <!-- Stats row -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-value" id="statTotal">–</div>
+      <div class="stat-label">Totalt projekt</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-value" id="statVolume">–</div>
+      <div class="stat-label">Total volym (enheter)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statFiltered">–</div>
+      <div class="stat-label">Visas efter filter</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-value" id="statFilteredVolume">–</div>
+      <div class="stat-label">Volym i urval</div>
+    </div>
+  </div>
+
+
+  <!-- Apple produkt-modal -->
+  <div id="appleModal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px)" onclick="if(event.target===this)closeAppleModal()">
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card-bg);border-radius:14px;padding:28px 32px;max-width:480px;width:92%;box-shadow:0 16px 48px rgba(0,0,0,0.25)">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:1.6rem">🍎</span>
+          <div>
+            <div id="appleModalPartNo" style="font-family:monospace;font-weight:700;font-size:1rem;color:var(--text-main)"></div>
+            <div id="appleModalCategory" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px"></div>
+          </div>
+        </div>
+        <button onclick="closeAppleModal()" style="background:none;border:none;cursor:pointer;font-size:1.2rem;color:var(--text-muted);padding:0;line-height:1">✕</button>
+      </div>
+      <div id="appleModalDesc" style="font-size:0.95rem;color:var(--text-main);margin-bottom:16px;line-height:1.5"></div>
+      <div id="appleModalDetails" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- Filter card -->
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-dot"></div>
+      <span>Filter</span>
+      <button class="btn-clear-filters" onclick="clearAllFilters()" style="margin-left:8px">Rensa alla filter</button>
+    </div>
+
+    <!-- Data source status bar -->
+    <div style="margin:8px 0 12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button id="spSyncBtn" onclick="forceSPReload()"
+        style="padding:5px 14px;border-radius:6px;border:1.5px solid var(--atea-blue);background:var(--atea-blue);color:#fff;cursor:pointer;font-size:0.8rem;font-weight:600;transition:opacity 0.15s">
+        ↻ Uppdatera från SharePoint
+      </button>
+      <span id="spStatusBadge"></span>
+    </div>
+
+    <div class="filter-grid">
+
+      <!-- Search -->
+      <div class="filter-section">
+        <span class="filter-label">Sök kund</span>
+        <input type="search" id="searchInput" placeholder="Sök kundnamn, ProjektID…"
+          oninput="applyFilters()" />
+      </div>
+
+      <!-- Status ASG -->
+      <div class="filter-section" id="filterStatusASG">
+        <span class="filter-label">Status ASG</span>
+        <div id="pillsStatusASG" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+      </div>
+
+      <!-- Status CR -->
+      <div class="filter-section" id="filterStatusCR">
+        <span class="filter-label">Status CR</span>
+        <div id="pillsStatusCR" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+      </div>
+
+      <!-- Leverantör -->
+      <div class="filter-section">
+        <span class="filter-label">Leverantör</span>
+        <div id="pillsLeverantor" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+      </div>
+
+      <!-- Region -->
+      <div class="filter-section">
+        <span class="filter-label">Region</span>
+        <div id="pillsRegion" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+      </div>
+
+      <!-- Logistik + Ansvariga -->
+      <div class="filter-section">
+        <span class="filter-label">Logistik</span>
+        <div id="pillsLogistik" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+        <div class="filter-selects" style="margin-left:24px">
+          <select id="selASG" onchange="applyFilters()">
+            <option value="">Ansv. Affärssäkring (alla)</option>
+          </select>
+          <select id="selCR" onchange="applyFilters()">
+            <option value="">Ansv. CR (alla)</option>
+          </select>
+          <select id="selUppdrag" onchange="applyFilters()">
+            <option value="">Uppdragsgivare (alla)</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--atea-border)">
+      <div class="card-title" style="margin-bottom:0">
+        <div class="card-title-dot"></div>
+        <span>Projekt</span>
+        <span id="tableCount" style="font-size:0.78rem;font-weight:400;color:var(--text-muted);margin-left:6px"></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="colPreset" onchange="applyColPreset()" style="font-size:0.78rem;padding:4px 24px 4px 8px">
+          <option value="standard">Standardkolumner</option>
+          <option value="leverans">Leveransöversikt</option>
+          <option value="progress">Progressöversikt</option>
+          <option value="alla">Alla kolumner</option>
+        </select>
+        <button onclick="exportCSV()" style="padding:5px 12px;border-radius:7px;border:1px solid var(--atea-border);background:var(--card-bg);color:var(--text-muted);font-size:0.78rem;cursor:pointer;transition:all 0.14s"
+          onmouseover="this.style.color='var(--atea-green)';this.style.borderColor='var(--atea-green)'"
+          onmouseout="this.style.color='var(--text-muted)';this.style.borderColor='var(--atea-border)'">
+          ⬇ CSV
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap" style="border:none;border-radius:0">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div id="emptyState" style="display:none">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+          <p>Inga projekt matchar de valda filtren.</p>
+        </div>
+      </div>
+      <div id="loadingState" class="loading-state">
+        <p>⏳ Laddar projektdata…</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.page-wrap -->
+
+<!-- Detail panel -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header" id="detailHeader">
+      <button class="detail-close" onclick="closeDetailPanel()">✕</button>
+      <h2 id="detailTitle"></h2>
+      <p id="detailSubtitle"></p>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script src="/shared.js"></script>
+<script>
+(function () {
+  let allRows   = [];
+  let filtered  = [];
+  let meta      = {};
+  let sortCol   = 'Kundnamn';
+  let sortDir   = 'asc';
+
+  // ── Apple pricelist lookup cache ────────────────────────────────────────────
+  const appleMatchCache = new Map(); // artnr string → pricelist item | null
+
+  // ── Filter state ────────────────────────────────────────────────────────────
+  const sel = {
+    statusASG:    new Set(),
+    statusCR:     new Set(),
+    leverantor:   new Set(),
+    region:       new Set(),
+    logistik:     new Set(),
+  };
+
+  // ── Column presets ──────────────────────────────────────────────────────────
+  const COL_PRESETS = {
+    standard: ['Kundnamn','Total Volym','Status ASG','Status CR','Leverantör','Artnr Systemenhet',
+               'Land / Region','Ansvarig Affärssäkring','Ansvarig Customer Relations','Önskad Leveransslut','FETA','DeliveredPct'],
+    leverans: ['Kundnamn','Total Volym','Leverantör','Önskad Leveransstart','Önskad Leveransslut',
+               'FETA','Logistik  Center','Leveranssätt','Leveransplan','Ny tid inlev hårdvara/tillbehör (vecka)'],
+    progress: ['Kundnamn','Total Volym','DeliveredPct','DelivQty','Image klar','HW Pilot',
+               'Kaptest','Kaptest HW','Tjänst/Pilot Godkänd','Produktion Start-Slut'],
+    alla: null,
+  };
+
+  const COL_LABELS = {
+    'Kundnamn': 'Kund', 'ProjektID': 'Projekt-ID', 'Gjort val': 'Val',
+    'Status ASG': 'Status ASG', 'Status CR': 'Status CR', 'Status PS': 'Status PS',
+    'Total Volym': 'Volym', 'OrderTotQty': 'Order qty',
+    'Leverantör': 'Leverantör', 'Artnr Systemenhet': 'Artnr',
+    'Konfigtjänst/er eller produktorder': 'Konfig/Order',
+    'Tjänsteinnehåll': 'Tjänst', 'Önskad Leveransstart': 'Lev.start', 'Önskad Leveransslut': 'Lev.slut',
+    'Ansvarig Affärssäkring': 'Ansv. ASG', 'Ansvarig Customer Relations': 'Ansv. CR',
+    'Land / Region': 'Region', 'Logistik  Center': 'Logistik', 'Uppdragsgivare': 'Uppdragsgivare',
+    'ASG': 'ASG', 'Inleverans av hårdvara och tillbehör': 'Inlev. HW (v)',
+    'K2/K3/Skarp order': 'Order', 'Orderläggning': 'Orderläggning', 'Leveransplan': 'Lev.plan',
+    'Status inköp': 'Status inköp', 'MonDate': 'Mon.date',
+    'Ny tid inlev hårdvara/tillbehör (vecka)': 'Ny tid inlev (v)',
+    ' Ny tid inlev hårdvara/tillbehör (Date)': 'Ny tid inlev (datum)',
+    'DeliveredPct': 'Lev.%', 'DelivQty': 'Lev. qty', 'UnconfPct': 'Okonfirmerad%',
+    'EstPct': 'Estimerad%', 'TrackPct': 'Spårad%',
+    'FETA': 'FETA', 'Image klar': 'Image', 'HW Pilot': 'HW Pilot',
+    'Pilot 1 start': 'Pilot 1', 'Pilot 2 start': 'Pilot 2',
+    'Tjänst/Pilot Godkänd': 'Tjänst/Pilot', 'Kaptest HW': 'Kaptest HW', 'Kaptest': 'Kaptest',
+    'Produktion Start-Slut': 'Produktion', 'Specialtransport': 'Spec.transport',
+    'Leveranstjänst': 'Lev.tjänst', 'Leveranssätt': 'Lev.sätt',
+    'Googlelicens OK?': 'Google lic.', 'Redo för reservation': 'Redo',
+    'Ändrat': 'Ändrat', 'Ändrades av': 'Ändrad av', 'Number MonDate': 'MonDate #',
+  };
+
+  let activeCols = [...COL_PRESETS.standard];
+
+  // ── Status badge ────────────────────────────────────────────────────────────
+  function setStatusBadge(ok, msg) {
+    const b = document.getElementById('spStatusBadge');
+    if (!b) return;
+    b.innerHTML = ok
+      ? `<span style="font-size:0.8rem;padding:3px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;color:#15803d;font-weight:600">🟢 ${msg}</span>`
+      : `<span style="font-size:0.8rem;padding:3px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#c2410c;font-weight:600">⚠️ ${msg}</span>`;
+  }
+
+  function showLoginWall(show) {
+    const wall = document.getElementById('loginWall');
+    wall.style.display = show ? 'flex' : 'none';
+  }
+
+  // ── Load data ───────────────────────────────────────────────────────────────
+  async function loadData(showSpinner) {
+    if (showSpinner) {
+      document.getElementById('loadingState').style.display = 'block';
+      document.getElementById('tableHead').innerHTML = '';
+      document.getElementById('tableBody').innerHTML = '';
+    }
+    try {
+      const res  = await fetch('/api/skolutrullning/data');
+      const data = await res.json();
+      if (res.status === 401 || data.noToken) {
+        showLoginWall(true);
+        document.getElementById('loadingState').style.display = 'none';
+        setStatusBadge(false, 'Ej inloggad');
+        return;
+      }
+      showLoginWall(false);
+      if (!res.ok || data.error) {
+        document.getElementById('loadingState').innerHTML =
+          '<div class="empty-state"><p>⚠️ ' + (data.error || 'Okänt fel') + '</p></div>';
+        setStatusBadge(false, data.error || 'Fel');
+        return;
+      }
+      allRows = data.rows || [];
+      meta    = data.meta || {};
+      document.getElementById('loadingState').style.display = 'none';
+      setStatusBadge(true, 'SharePoint – ' + allRows.length + ' rader');
+      buildFilters();
+      applyFilters();
+      updateStats();
+      // Async pricelist lookup — re-renders table when done
+      loadPricelistLookup(allRows);
+    } catch (e) {
+      document.getElementById('loadingState').innerHTML =
+        '<div class="empty-state"><p>⚠️ Nätverksfel: ' + e.message + '</p></div>';
+    }
+  }
+
+  async function forceSPReload() {
+    const btn = document.getElementById('spSyncBtn');
+    btn.textContent = '⏳ Hämtar…'; btn.disabled = true;
+    showLoginWall(false);
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('tableHead').innerHTML = '';
+    document.getElementById('tableBody').innerHTML = '';
+    try {
+      const res  = await fetch('/api/skolutrullning/reload', { method: 'POST' });
+      const data = await res.json();
+      btn.textContent = '↻ Uppdatera från SharePoint'; btn.disabled = false;
+      if (res.status === 401 || data.noToken) {
+        showLoginWall(true);
+        document.getElementById('loadingState').style.display = 'none';
+        setStatusBadge(false, 'Ej inloggad');
+        return;
+      }
+      if (!res.ok || data.error) {
+        setStatusBadge(false, data.error || 'Fel');
+        document.getElementById('loadingState').innerHTML =
+          '<div class="empty-state"><p>⚠️ ' + (data.error || 'Okänt fel') + '</p></div>';
+        return;
+      }
+      await loadData(false);
+    } catch (e) {
+      btn.textContent = '↻ Uppdatera från SharePoint'; btn.disabled = false;
+      setStatusBadge(false, e.message);
+    }
+  }
+  window.forceSPReload = forceSPReload;
+
+  // ── Build filter pills ──────────────────────────────────────────────────────
+  function buildPills(containerId, values, stateSet, onChange) {
+    const container = document.getElementById(containerId);
+    const allActive = stateSet.size === 0;
+    let html = `<button class="pill-all${allActive ? ' active' : ''}" onclick="${onChange}('__all__')" title="Visa alla">Alla</button>`;
+    values.forEach(v => {
+      const active = stateSet.has(v);
+      const safeV  = v.replace(/'/g, '\\&#39;').replace(/"/g, '&quot;');
+      html += `<button class="pill${active ? ' active' : ''}" onclick="${onChange}('${safeV}')" title="${safeV}">${esc(v)}</button>`;
+    });
+    container.innerHTML = html;
+  }
+
+  function buildFilters() {
+    buildPills('pillsStatusASG',  meta['Status ASG']  || [], sel.statusASG,  'window.toggleStatusASG');
+    buildPills('pillsStatusCR',   meta['Status CR']   || [], sel.statusCR,   'window.toggleStatusCR');
+    buildPills('pillsLeverantor', meta['Leverantör']  || [], sel.leverantor, 'window.toggleLeverantor');
+    buildPills('pillsRegion',     meta['Land / Region'] || [], sel.region,   'window.toggleRegion');
+    buildPills('pillsLogistik',   meta['Logistik  Center'] || [], sel.logistik, 'window.toggleLogistik');
+    populateSelect('selASG',     meta['Ansvarig Affärssäkring']     || [], 'Ansv. Affärssäkring (alla)');
+    populateSelect('selCR',      meta['Ansvarig Customer Relations'] || [], 'Ansv. CR (alla)');
+    populateSelect('selUppdrag', meta['Uppdragsgivare']              || [], 'Uppdragsgivare (alla)');
+  }
+
+  function populateSelect(id, vals, placeholder) {
+    const el = document.getElementById(id);
+    const cur = el.value;
+    el.innerHTML = `<option value="">${placeholder}</option>` +
+      vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    el.value = cur;
+  }
+
+  function makePillToggle(stateSet, pillContainerId, onChange) {
+    return function(v) {
+      if (v === '__all__') { stateSet.clear(); }
+      else {
+        if (stateSet.has(v)) stateSet.delete(v);
+        else stateSet.add(v);
+      }
+      // Re-render pills
+      const vals = [...document.getElementById(pillContainerId).querySelectorAll('.pill')]
+        .map(b => b.title);
+      buildPills(pillContainerId, vals, stateSet, onChange);
+      applyFilters();
+    };
+  }
+
+  window.toggleStatusASG  = makePillToggle(sel.statusASG,  'pillsStatusASG',  'window.toggleStatusASG');
+  window.toggleStatusCR   = makePillToggle(sel.statusCR,   'pillsStatusCR',   'window.toggleStatusCR');
+  window.toggleLeverantor = makePillToggle(sel.leverantor, 'pillsLeverantor', 'window.toggleLeverantor');
+  window.toggleRegion     = makePillToggle(sel.region,     'pillsRegion',     'window.toggleRegion');
+  window.toggleLogistik   = makePillToggle(sel.logistik,   'pillsLogistik',   'window.toggleLogistik');
+
+  window.clearAllFilters = function () {
+    sel.statusASG.clear(); sel.statusCR.clear(); sel.leverantor.clear();
+    sel.region.clear(); sel.logistik.clear();
+    document.getElementById('searchInput').value = '';
+    document.getElementById('selASG').value = '';
+    document.getElementById('selCR').value = '';
+    document.getElementById('selUppdrag').value = '';
+    buildFilters();
+    applyFilters();
+  };
+
+  // ── Apply filters ───────────────────────────────────────────────────────────
+  function applyFilters() {
+    const search   = (document.getElementById('searchInput')?.value || '').toLowerCase();
+    const asgSel   = document.getElementById('selASG')?.value || '';
+    const crSel    = document.getElementById('selCR')?.value || '';
+    const uppdSel  = document.getElementById('selUppdrag')?.value || '';
+
+    filtered = allRows.filter(r => {
+      if (sel.statusASG.size  && !sel.statusASG.has(r['Status ASG']))   return false;
+      if (sel.statusCR.size   && !sel.statusCR.has(r['Status CR']))     return false;
+      if (sel.logistik.size   && !sel.logistik.has(r['Logistik  Center'])) return false;
+      if (sel.region.size     && !sel.region.has(r['Land / Region']))   return false;
+      if (sel.leverantor.size) {
+        const lev = r['Leverantör'];
+        const rowLevs = Array.isArray(lev) ? lev : [lev];
+        if (!rowLevs.some(l => sel.leverantor.has(l))) return false;
+      }
+      if (asgSel  && r['Ansvarig Affärssäkring'] !== asgSel)     return false;
+      if (crSel   && r['Ansvarig Customer Relations'] !== crSel) return false;
+      if (uppdSel && r['Uppdragsgivare'] !== uppdSel)            return false;
+      if (search) {
+        const hay = ((r['Kundnamn'] || '') + ' ' + (r['ProjektID'] || '') + ' ' +
+                     (r['Uppdragsgivare'] || '')).toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    // Sort
+    filtered.sort((a, b) => {
+      let av = a[sortCol] || ''; let bv = b[sortCol] || '';
+      if (Array.isArray(av)) av = av.join(', ');
+      if (Array.isArray(bv)) bv = bv.join(', ');
+      const n1 = parseFloat(av); const n2 = parseFloat(bv);
+      if (!isNaN(n1) && !isNaN(n2)) return sortDir === 'asc' ? n1 - n2 : n2 - n1;
+      return sortDir === 'asc' ? av.localeCompare(bv, 'sv') : bv.localeCompare(av, 'sv');
+    });
+
+    renderTable();
+    updateStats();
+  }
+  window.applyFilters = applyFilters;
+
+  // ── Render table ────────────────────────────────────────────────────────────
+  function renderTable() {
+    const head = document.getElementById('tableHead');
+    const body = document.getElementById('tableBody');
+    const empty = document.getElementById('emptyState');
+
+    // Determine columns
+    let cols = activeCols;
+    if (!cols) {
+      // "alla" preset — use all keys from first row
+      cols = allRows.length ? Object.keys(allRows[0]) : [];
+    }
+
+    // Header
+    head.innerHTML = '<tr>' + cols.map(c => {
+      const cls = sortCol === c ? (sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc') : '';
+      return `<th class="${cls}" onclick="sortBy('${c.replace(/'/g,'\\\'')}')">${esc(COL_LABELS[c] || c)}</th>`;
+    }).join('') + '</tr>';
+
+    if (!filtered.length) {
+      body.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    body.innerHTML = filtered.map((r, idx) =>
+      `<tr onclick="openDetail(${idx})">${cols.map(c => renderCell(c, r[c], r)).join('')}</tr>`
+    ).join('');
+
+    document.getElementById('tableCount').textContent = `(${filtered.length} av ${allRows.length})`;
+  }
+
+  function renderCell(col, val, row) {
+    if (val === undefined || val === null || val === '') return '<td>–</td>';
+
+    if (col === 'Kundnamn') return `<td class="kundnamn">${esc(val)}</td>`;
+    if (col === 'Total Volym' || col === 'OrderTotQty') return `<td class="volym">${val}</td>`;
+
+    if (col === 'Status ASG') return `<td>${statusBadge(val)}</td>`;
+    if (col === 'Status CR')  return val ? `<td>${statusBadge(val, 'cr')}</td>` : '<td>–</td>';
+
+    if (col === 'Leverantör') {
+      const arr = Array.isArray(val) ? val : [val];
+      return `<td>${arr.map(v => `<span class="vendor-tag">${esc(v)}</span>`).join(' ')}</td>`;
+    }
+
+    if (col === 'DeliveredPct') return `<td>${pctBar(val)}</td>`;
+    if (col === 'EstPct')       return `<td>${pctBar(val, 'orange')}</td>`;
+    if (col === 'TrackPct')     return `<td>${pctBar(val)}</td>`;
+
+    if (['Image klar','HW Pilot','Kaptest','Kaptest HW','Tjänst/Pilot Godkänd','Leveransplan','K2/K3/Skarp order','Orderläggning'].includes(col)) {
+      return `<td>${okBadge(val)}</td>`;
+    }
+
+    if (col === 'Artnr Systemenhet' || col === 'Art nr tillbehör') {
+      if (!val || val === '–') return '<td>–</td>';
+      const arr = Array.isArray(val) ? val : String(val).split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+      const chips = arr.map(v => {
+        const safe = v.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const appleItem = appleMatchCache.get(v);
+        const artnrChip = `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--card-bg);border:1.5px solid var(--border);border-radius:5px;padding:2px 7px;font-family:monospace;font-size:0.8rem;font-weight:600;color:var(--text-main);cursor:pointer;user-select:all" title="Klicka för att kopiera" onclick="event.stopPropagation();navigator.clipboard.writeText('${safe}');this.style.borderColor='#22c55e';setTimeout(()=>this.style.borderColor='',1200)">${esc(v)}</span>`;
+        if (appleItem) {
+          const shortDesc = (appleItem.desc || '').length > 34 ? appleItem.desc.slice(0, 32) + '…' : (appleItem.desc || '');
+          const appleBadge = `<span onclick="event.stopPropagation();openAppleItem('${safe}')" title="${esc(appleItem.desc || '')}" style="display:inline-flex;align-items:center;gap:3px;background:#f0f7ff;border:1.5px solid #a8c8f0;border-radius:5px;padding:2px 6px;font-size:0.75rem;font-weight:600;color:#1a56a0;cursor:pointer;white-space:nowrap">🍎 ${esc(shortDesc)}</span>`;
+          return artnrChip + ' ' + appleBadge;
+        }
+        return artnrChip;
+      }).join(' ');
+      return `<td style="white-space:nowrap">${chips}</td>`;
+    }
+
+    if (col === 'Konfigtjänst/er eller produktorder' || col === 'Tjänsteinnehåll') {
+      const arr = Array.isArray(val) ? val : [val];
+      return `<td style="font-size:0.75rem;color:var(--text-muted)">${arr.map(v => esc(v)).join(', ')}</td>`;
+    }
+
+    return `<td>${esc(String(val))}</td>`;
+  }
+
+  function statusBadge(val, type) {
+    const v = (val || '').toLowerCase();
+    let cls = 'badge-default';
+    if (v === 'registrerad')                cls = 'badge-registrerad';
+    else if (v.startsWith('inväntar'))      cls = 'badge-invantar';
+    else if (v.includes('pilot'))           cls = 'badge-pilot';
+    else if (v.includes('cr') || type==='cr') cls = 'badge-cr';
+    else if (v.includes('överlämn'))        cls = 'badge-overlats';
+    else if (v === 'utlevererad')           cls = 'badge-utlevererad';
+    return `<span class="badge ${cls}">${esc(val)}</span>`;
+  }
+
+  function pctBar(val, color) {
+    const num = parseInt(val) || 0;
+    const cls = color || (num >= 100 ? '' : num > 50 ? '' : 'orange');
+    return `<div class="pct-bar">
+      <div class="pct-track"><div class="pct-fill ${cls}" style="width:${Math.min(100,num)}%"></div></div>
+      <span class="pct-num">${num}%</span>
+    </div>`;
+  }
+
+  function okBadge(val) {
+    if (!val || val === '–' || val === '-') return '<span class="badge badge-nodata">–</span>';
+    const v = val.toLowerCase();
+    if (v.includes('ok') || v === 'ja') return `<span class="badge badge-ok">✓ ${esc(val)}</span>`;
+    if (v === 'nej' || v === 'n/a ok') return `<span class="badge badge-registrerad">${esc(val)}</span>`;
+    return `<span class="badge badge-invantar">${esc(val)}</span>`;
+  }
+
+  // ── Sort ────────────────────────────────────────────────────────────────────
+  window.sortBy = function(col) {
+    if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else { sortCol = col; sortDir = 'asc'; }
+    applyFilters();
+  };
+
+  // ── Column preset ───────────────────────────────────────────────────────────
+  window.applyColPreset = function() {
+    const preset = document.getElementById('colPreset').value;
+    activeCols = COL_PRESETS[preset] || null;
+    renderTable();
+  };
+
+  // ── Stats ───────────────────────────────────────────────────────────────────
+  function updateStats() {
+    document.getElementById('statTotal').textContent = allRows.length.toLocaleString('sv');
+    document.getElementById('statVolume').textContent =
+      (meta.totalVolume || 0).toLocaleString('sv');
+    document.getElementById('statFiltered').textContent = filtered.length.toLocaleString('sv');
+    const filtVol = filtered.reduce((s, r) => s + (parseInt(r['Total Volym']) || 0), 0);
+    document.getElementById('statFilteredVolume').textContent = filtVol.toLocaleString('sv');
+  }
+
+  // ── Apple pricelist lookup ───────────────────────────────────────────────────
+  async function loadPricelistLookup(rows) {
+    // Collect unique artnr values not yet in cache
+    const toFetch = new Set();
+    rows.forEach(r => {
+      [r['Artnr Systemenhet'], r['Art nr tillbehör']].forEach(field => {
+        const vals = Array.isArray(field) ? field : (field ? [String(field)] : []);
+        vals.forEach(v => {
+          v = (v || '').trim();
+          if (v && v !== '–' && !appleMatchCache.has(v)) toFetch.add(v);
+        });
+      });
+    });
+    if (!toFetch.size) return;
+
+    try {
+      const res  = await fetch('/api/pricelist/batch-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ queries: [...toFetch] }),
+      });
+      const data = await res.json();
+      const matches = data.matches || {};
+      // Store all results (null if no match found)
+      toFetch.forEach(q => appleMatchCache.set(q, matches[q] || null));
+      // Re-render table to show Apple badges
+      renderTable();
+    } catch (_) {
+      // Pricelist lookup failure is non-critical — just leave badges empty
+    }
+  }
+
+  // ── Apple product modal ──────────────────────────────────────────────────────
+  window.openAppleItem = function(artnr) {
+    const item = appleMatchCache.get(artnr);
+    if (!item) return;
+    document.getElementById('appleModalPartNo').textContent   = item.partNo || artnr;
+    document.getElementById('appleModalCategory').textContent = [item.category, item.tab ? item.tab.charAt(0).toUpperCase() + item.tab.slice(1) : ''].filter(Boolean).join(' · ');
+    document.getElementById('appleModalDesc').textContent     = item.desc || item.sapDesc || '–';
+    const details = [];
+    if (item.alpEx  != null) details.push(['Pris ex. moms', item.alpEx.toLocaleString('sv-SE', { style:'currency', currency:'SEK', maximumFractionDigits:0 })]);
+    if (item.alpInc != null) details.push(['Pris ink. moms', item.alpInc.toLocaleString('sv-SE', { style:'currency', currency:'SEK', maximumFractionDigits:0 })]);
+    if (item.mpg)    details.push(['Materialgrupp', item.mpg]);
+    if (item.basic)  details.push(['Basprodukt', item.basic]);
+    if (item.weightKg != null) details.push(['Vikt', item.weightKg + ' kg']);
+    if (item.upc)    details.push(['UPC/EAN', item.upc]);
+    document.getElementById('appleModalDetails').innerHTML = details.map(([k, v]) =>
+      `<div style="background:var(--bg,#f5f7fa);border-radius:6px;padding:8px 10px">
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px">${esc(k)}</div>
+        <div style="font-size:0.88rem;font-weight:600;color:var(--text-main)">${esc(String(v))}</div>
+      </div>`
+    ).join('');
+    document.getElementById('appleModal').style.display = 'block';
+  };
+  window.closeAppleModal = function() {
+    document.getElementById('appleModal').style.display = 'none';
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') window.closeAppleModal(); });
+
+  // ── Detail panel ────────────────────────────────────────────────────────────
+  window.openDetail = function(idx) {
+    const r = filtered[idx];
+    if (!r) return;
+
+    document.getElementById('detailTitle').textContent   = r['Kundnamn'] || 'Projekt';
+    document.getElementById('detailSubtitle').textContent =
+      (r['Land / Region'] || '') + (r['ProjektID'] ? '  ·  ID: ' + r['ProjektID'] : '');
+
+    const SECTIONS = [
+      { title: 'Grundinformation', cols: ['Kundnamn','ProjektID','Total Volym','OrderTotQty','Gjort val','Land / Region','Logistik  Center','Uppdragsgivare','ASG'] },
+      { title: 'Status', cols: ['Status ASG','Status CR','Status PS','Status inköp'] },
+      { title: 'Leverantör & Produkt', cols: ['Leverantör','Artnr Systemenhet','Art nr tillbehör','Konfigtjänst/er eller produktorder','Tjänsteinnehåll'] },
+      { title: 'Leveransplan', cols: ['Önskad Leveransstart','Önskad Leveransslut','FETA','Inleverans av hårdvara och tillbehör','Ny tid inlev hårdvara/tillbehör (vecka)',' Ny tid inlev hårdvara/tillbehör (Date)','Leveransplan','Leveranssätt','Leveranstjänst','Specialtransport'] },
+      { title: 'Orderstatus', cols: ['K2/K3/Skarp order','Orderläggning','MonDate','Number MonDate'] },
+      { title: 'Leveransprogress', cols: ['DeliveredPct','DelivQty','UnconfPct','EstPct','TrackPct'] },
+      { title: 'Teknik & Pilot', cols: ['Image klar','HW Pilot','Pilot 1 start','Pilot 2 start','Tjänst/Pilot Godkänd','Kaptest HW','Kaptest','Produktion Start-Slut','Redo för reservation','Googlelicens OK?'] },
+      { title: 'Ansvariga', cols: ['Ansvarig Affärssäkring','Ansvarig Customer Relations'] },
+      { title: 'Senaste ändring', cols: ['Ändrat','Ändrades av'] },
+    ];
+
+    let html = '';
+    SECTIONS.forEach(sec => {
+      const rows = sec.cols.map(c => {
+        const v = r[c];
+        if (v === undefined || v === null || v === '') return null;
+        const display = Array.isArray(v) ? v.join(', ') : String(v);
+        return `<div class="detail-row">
+          <span class="detail-key">${esc(COL_LABELS[c] || c)}</span>
+          <span class="detail-val">${esc(display)}</span>
+        </div>`;
+      }).filter(Boolean);
+      if (!rows.length) return;
+      html += `<div class="detail-section">
+        <div class="detail-section-title">${esc(sec.title)}</div>
+        ${rows.join('')}
+      </div>`;
+    });
+
+    document.getElementById('detailBody').innerHTML = html;
+    document.getElementById('detailOverlay').classList.add('open');
+  };
+
+  window.closeDetailPanel = function() {
+    document.getElementById('detailOverlay').classList.remove('open');
+  };
+  window.closeDetail = function(e) {
+    if (e.target === document.getElementById('detailOverlay')) closeDetailPanel();
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDetailPanel();
+  });
+
+  // ── CSV export ──────────────────────────────────────────────────────────────
+  window.exportCSV = function() {
+    let cols = activeCols;
+    if (!cols) cols = allRows.length ? Object.keys(allRows[0]) : [];
+    const lines = [cols.map(c => '"' + (COL_LABELS[c]||c).replace(/"/g,'""') + '"').join(';')];
+    filtered.forEach(r => {
+      lines.push(cols.map(c => {
+        let v = r[c];
+        if (Array.isArray(v)) v = v.join(', ');
+        return '"' + (v || '').toString().replace(/"/g, '""') + '"';
+      }).join(';'));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = 'skolutrullning.csv'; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Init ────────────────────────────────────────────────────────────────────
+  loadData(true);
+})();
+</script>
+</body>
+</html>

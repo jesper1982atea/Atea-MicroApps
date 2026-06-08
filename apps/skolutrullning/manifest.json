@@ -1,0 +1,10 @@
+{
+  "id": "skolutrullning",
+  "name": "Skolutrullning",
+  "icon": "🏫",
+  "color": "#1D6FA4",
+  "description": "Projektöversikt för skolutrullningar – status, leveranser, ansvariga och progress per kund",
+  "navLabel": "Skolutrullning",
+  "requires": ["graphToken"],
+  "optionalRequires": ["applePricelist"]
+}

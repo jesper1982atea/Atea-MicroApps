@@ -1,0 +1,10 @@
+{
+  "id": "intune",
+  "name": "Microsoft Intune",
+  "icon": "🪟",
+  "color": "#0078D4",
+  "description": "Hantera iOS, macOS och Windows-enheter via Microsoft Intune och Autopilot",
+  "navLabel": "Intune",
+  "requires": ["intuneCredentials", "graphToken"],
+  "optionalRequires": ["gsx"]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "cisco-news",
+  "name": "Cisco Nyheter",
+  "icon": "📡",
+  "color": "#049FD9",
+  "description": "Senaste nyheterna från Cisco Newsroom – press releases, bloggar och produktnyheter",
+  "navLabel": "Cisco News"
+}

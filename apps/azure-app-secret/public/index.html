@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verifiera Azure App Secret – Atea</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --atea-green:      #008A00;
+      --atea-green-lite: #7BC87A;
+      --atea-gray:       #737D85;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --atea-border:     #DDE1E0;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         white;
+      --azure:           #0078D4;
+    }
+
+    [data-theme="dark"] {
+      --atea-bg:     #111318;
+      --atea-border: #2A2D38;
+      --text:        #E2E4E2;
+      --text-muted:  #8B929A;
+      --card-bg:     #1C1F28;
+    }
+    [data-theme="dark"] body  { background: #111318; }
+    [data-theme="dark"] .card { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .card-title { color: #E2E4E2; }
+    [data-theme="dark"] header { background: #0D0F14; }
+    [data-theme="dark"] textarea,
+    [data-theme="dark"] input[type=text],
+    [data-theme="dark"] input[type=password] {
+      background: #1C1F28 !important;
+      color: #E2E4E2 !important;
+      border-color: #2A2D38 !important;
+    }
+    [data-theme="dark"] .alert-info    { background: #1a2038; border-color: #2a3a58; color: #93b4e0; }
+    [data-theme="dark"] .alert-warning { background: #2a2010; border-color: #4a3808; color: #d4a04a; }
+    [data-theme="dark"] .alert-error   { background: #2a1010; border-color: #4a1818; color: #e08080; }
+    [data-theme="dark"] .alert-success { background: #102a10; border-color: #184a18; color: #80c880; }
+    [data-theme="dark"] .cred-card     { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .cred-card.highlight { border-color: #0078D4; background: rgba(0,120,212,0.06); }
+    [data-theme="dark"] .detail-label  { background: #252830; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .detail-val    { background: #1C1F28; color: #E2E4E2; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .other-title   { color: #8B929A; border-color: #2A2D38; }
+    [data-theme="dark"] .app-header-card { background: #1C1F28; border-color: #2A2D38; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--atea-bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--atea-dark);
+      color: white;
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-left  { display: flex; align-items: center; gap: 20px; }
+    .atea-logo    { display: flex; align-items: center; text-decoration: none; }
+    .atea-logo img { height: 28px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+    .header-subtitle {
+      font-size: 0.85rem; color: rgba(255,255,255,0.55); font-weight: 400;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .header-nav { display: flex; align-items: center; gap: 4px; }
+    .nav-link {
+      color: rgba(255,255,255,0.7); text-decoration: none;
+      font-size: 0.82rem; font-weight: 500;
+      padding: 6px 12px; border-radius: 6px;
+      display: flex; align-items: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    .nav-link:hover  { background: rgba(255,255,255,0.08); color: white; }
+    .nav-link.active { background: rgba(123,200,122,0.15); color: var(--atea-green-lite); }
+
+    /* ── MAIN ── */
+    main { max-width: 800px; margin: 40px auto; padding: 0 24px; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .card-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1rem; font-weight: 700; color: var(--text);
+      margin-bottom: 22px;
+    }
+    .card-title-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--azure); flex-shrink: 0;
+    }
+
+    /* ── FORM ── */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+    .hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+    input[type=text], input[type=password] {
+      background: var(--atea-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 0.875rem;
+      font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      width: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type=text]:focus, input[type=password]:focus {
+      outline: none;
+      border-color: var(--azure);
+      box-shadow: 0 0 0 3px rgba(0,120,212,0.12);
+    }
+
+    .btn-ghost {
+      background: var(--atea-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--atea-border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-ghost:hover { background: #EAEBEA; color: var(--text); }
+    [data-theme="dark"] .btn-ghost { background: #1C1F28; border-color: #2A2D38; color: #8B929A; }
+    [data-theme="dark"] .btn-ghost:hover { background: #252830; color: #E2E4E2; }
+    [data-theme="dark"] .import-box { background: #161820; border-color: #2A2D38; }
+
+    .import-box {
+      margin-bottom: 22px;
+      padding: 14px 16px;
+      background: #f5f7f9;
+      border-radius: 8px;
+      border: 1px dashed var(--atea-border);
+    }
+    .import-box-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .import-box-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .import-box-desc code {
+      background: rgba(0,0,0,0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+    [data-theme="dark"] .import-box-desc code { background: rgba(255,255,255,0.08); }
+
+    .btn-primary {
+      background: var(--azure);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 28px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-primary:hover:not(:disabled) { background: #006cbf; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── ALERTS ── */
+    .alert {
+      border-radius: 10px; padding: 14px 18px;
+      font-size: 0.88rem; line-height: 1.5;
+      border: 1px solid transparent;
+      margin-bottom: 20px;
+    }
+    .alert strong { font-weight: 700; display: block; margin-bottom: 2px; }
+    .alert-error   { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .alert-success { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .alert-info    { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+    .alert code    { background: rgba(0,0,0,0.07); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+
+    /* ── APP HEADER CARD ── */
+    .app-header-card {
+      background: var(--card-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .app-name { font-size: 1rem; font-weight: 700; }
+    .app-id   { font-size: 0.75rem; color: var(--text-muted); font-family: monospace; margin-top: 2px; }
+
+    /* ── BADGE ── */
+    .badge {
+      font-size: 0.73rem; font-weight: 700;
+      padding: 4px 10px; border-radius: 99px;
+      white-space: nowrap; flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+    .badge-valid   { background: rgba(22,163,74,0.1);  border-color: rgba(22,163,74,0.3);  color: #15803d; }
+    .badge-warning { background: rgba(217,119,6,0.1);  border-color: rgba(217,119,6,0.3);  color: #b45309; }
+    .badge-expired { background: rgba(220,38,38,0.1);  border-color: rgba(220,38,38,0.3);  color: #b91c1c; }
+    [data-theme="dark"] .badge-valid   { background: rgba(79,199,139,0.12); border-color: rgba(79,199,139,0.3);  color: #4fc78b; }
+    [data-theme="dark"] .badge-warning { background: rgba(247,200,79,0.12); border-color: rgba(247,200,79,0.3);  color: #f7c84f; }
+    [data-theme="dark"] .badge-expired { background: rgba(247,95,95,0.12);  border-color: rgba(247,95,95,0.3);   color: #f75f5f; }
+
+    /* ── CREDENTIAL CARD ── */
+    .cred-card {
+      background: var(--card-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 14px;
+    }
+    .cred-card.highlight { border-color: var(--azure); background: rgba(0,120,212,0.03); }
+    .cred-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .match-label {
+      display: block; font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--azure); margin-bottom: 3px;
+    }
+    .cred-name { font-size: 1rem; font-weight: 700; }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .detail-row  { display: flex; flex-direction: column; gap: 2px; }
+    .detail-label {
+      font-size: 0.72rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .detail-val {
+      font-size: 0.875rem; color: var(--text);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    .other-title {
+      font-size: 0.8rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 20px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--atea-border);
+    }
+
+    .no-match {
+      padding: 16px 20px;
+      background: var(--atea-bg);
+      border: 1px solid var(--atea-border);
+      border-radius: 10px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .no-match code {
+      background: rgba(0,0,0,0.06);
+      padding: 1px 5px; border-radius: 4px;
+      font-size: 0.85em; color: var(--text);
+    }
+    [data-theme="dark"] .no-match {
+      background: #1C1F28; border-color: #2A2D38;
+    }
+    [data-theme="dark"] .no-match code { background: rgba(255,255,255,0.08); color: #E2E4E2; }
+
+    @media (max-width: 520px) {
+      .detail-grid { grid-template-columns: 1fr; }
+      .cred-header { flex-direction: column; }
+      .app-header-card { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/">
+      <img src="/atea.png" alt="Atea" />
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-subtitle">
+      🔑 Verifiera Azure App Secret
+    </span>
+  </div>
+  <nav class="header-nav" id="appNav"></nav>
+  <div style="display:flex;align-items:center;gap:6px;margin-left:16px">
+    <button onclick="window.toggleTheme()" title="Växla tema"
+      style="background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:6px;font-size:1rem;color:rgba(255,255,255,0.7);transition:all 0.15s;line-height:1"
+      onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'"
+      id="themeToggleBtn">🌙</button>
+    <div style="display:flex;align-items:center;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden">
+      <button onclick="window.applyLang('sv')" id="langBtnSv"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">SV</button>
+      <button onclick="window.applyLang('en')" id="langBtnEn"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-dot"></div>
+      Kontrollera giltighetstid för Azure AD client secret
+    </div>
+    <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:24px;line-height:1.6">
+      Ange Tenant ID, Client ID och Client Secret för att verifiera att secretet är giltigt och se när det löper ut.
+    </p>
+
+    <form id="checkForm">
+      <!-- JSON import -->
+      <div class="import-box">
+        <div class="import-box-title">Importera konfiguration</div>
+        <div class="import-box-desc">Ladda upp en JSON-fil med <code>tenant_name_or_id</code>, <code>client_id</code> och <code>client_secret</code> för att fylla i formuläret automatiskt – samma fil som används för Intune-integrationen.</div>
+        <label class="btn-ghost" style="cursor:pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Välj JSON-fil
+          <input type="file" id="jsonImport" accept=".json,application/json" style="display:none" />
+        </label>
+        <span id="jsonImportStatus" style="margin-left:10px;font-size:0.8rem;color:var(--text-muted)"></span>
+      </div>
+      <div class="field">
+        <label for="tenantId">Tenant ID</label>
+        <input id="tenantId" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellcheck="false" required />
+      </div>
+      <div class="field">
+        <label for="clientId">Client ID (Application ID)</label>
+        <input id="clientId" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellcheck="false" required />
+      </div>
+      <div class="field">
+        <label for="clientSecret">Client Secret</label>
+        <input id="clientSecret" type="password" placeholder="Klistra in client secret-värdet" spellcheck="false" required />
+        <div class="hint">Skickas till den lokala backend-servern för autentisering mot Azure. Lagras aldrig.</div>
+      </div>
+      <div style="margin-top:8px">
+        <button type="submit" class="btn-primary" id="submitBtn">Kontrollera giltighetstid</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="resultArea"></div>
+</main>
+
+<script src="/shared.js"></script>
+<script>
+(function () {
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  function daysBetween(a, b) {
+    return Math.round((b - a) / (1000 * 60 * 60 * 24));
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate())
+      + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function formatDateShort(iso) {
+    const d = new Date(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  }
+
+  function timeLeft(iso) {
+    const end = new Date(iso);
+    const now = new Date();
+    const diff = end - now;
+    if (diff < 0) {
+      const days = daysBetween(end, now);
+      return 'Gick ut för ' + days + ' dag' + (days === 1 ? '' : 'ar') + ' sedan';
+    }
+    const days = daysBetween(now, end);
+    if (days === 0) return 'Löper ut idag';
+    return 'Om ' + days + ' dag' + (days === 1 ? '' : 'ar');
+  }
+
+  function statusBadge(iso) {
+    const end = new Date(iso);
+    const now = new Date();
+    const days = daysBetween(now, end);
+    if (end < now) {
+      return '<span class="badge badge-expired">Utgången ' + formatDateShort(iso) + '</span>';
+    }
+    if (days <= 30) {
+      return '<span class="badge badge-warning">Utgår ' + formatDateShort(iso) + ' (' + days + ' dagar kvar)</span>';
+    }
+    return '<span class="badge badge-valid">Giltig – utgår ' + formatDateShort(iso) + '</span>';
+  }
+
+  function credCard(cred, highlight) {
+    return '<div class="cred-card' + (highlight ? ' highlight' : '') + '">' +
+      '<div class="cred-header">' +
+        '<div>' +
+          (highlight ? '<span class="match-label">Matchad secret</span>' : '') +
+          '<span class="cred-name">' + (cred.displayName || '(inget namn)') + '</span>' +
+        '</div>' +
+        statusBadge(cred.endDateTime) +
+      '</div>' +
+      '<div class="detail-grid">' +
+        '<div class="detail-row"><span class="detail-label">Utgångsdatum</span><span class="detail-val">' + formatDate(cred.endDateTime) + '</span></div>' +
+        '<div class="detail-row"><span class="detail-label">Tid kvar / sedan</span><span class="detail-val">' + timeLeft(cred.endDateTime) + '</span></div>' +
+        '<div class="detail-row"><span class="detail-label">Skapad</span><span class="detail-val">' + formatDateShort(cred.startDateTime) + '</span></div>' +
+        '<div class="detail-row"><span class="detail-label">Hint</span><span class="detail-val">' + (cred.hint || '—') + '…</span></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // ── JSON import ───────────────────────────────────────────────────────────
+  document.getElementById('jsonImport').addEventListener('change', function () {
+    const file = this.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById('jsonImportStatus');
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const json = JSON.parse(e.target.result);
+        let filled = 0;
+        const tenantVal   = json.tenant_name_or_id || json.tenantId || json.tenant_id || '';
+        const clientIdVal = json.client_id         || json.clientId  || '';
+        const secretVal   = json.client_secret     || json.clientSecret || '';
+        if (tenantVal)   { document.getElementById('tenantId').value     = tenantVal;   filled++; }
+        if (clientIdVal) { document.getElementById('clientId').value     = clientIdVal; filled++; }
+        if (secretVal)   { document.getElementById('clientSecret').value = secretVal;   filled++; }
+        if (filled === 0) {
+          statusEl.style.color = '#b91c1c';
+          statusEl.textContent = '⚠ Inga kända fält hittades i JSON-filen.';
+        } else {
+          statusEl.style.color = 'var(--atea-green)';
+          statusEl.textContent = '✓ ' + filled + ' fält importerades från ' + file.name;
+          setTimeout(() => { statusEl.textContent = ''; }, 5000);
+        }
+      } catch {
+        statusEl.style.color = '#b91c1c';
+        statusEl.textContent = '⚠ Kunde inte tolka filen som JSON.';
+      }
+      this.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // ── Form submit ───────────────────────────────────────────────────────────
+  document.getElementById('checkForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const out = document.getElementById('resultArea');
+
+    btn.disabled = true;
+    btn.textContent = 'Kontrollerar…';
+    out.innerHTML = '';
+
+    const body = {
+      tenantId:     document.getElementById('tenantId').value.trim(),
+      clientId:     document.getElementById('clientId').value.trim(),
+      clientSecret: document.getElementById('clientSecret').value.trim(),
+    };
+
+    try {
+      const res  = await fetch('/api/azure-app-secret/check', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.authFailed) {
+        out.innerHTML = '<div class="alert alert-error"><strong>Autentisering misslyckades</strong>' + (data.reason || data.error || 'Okänt fel') + '</div>';
+        return;
+      }
+
+      if (data.noGraphAccess) {
+        out.innerHTML =
+          '<div class="alert alert-success"><strong>✓ Autentisering lyckades</strong>' + data.message + '</div>' +
+          '<div class="alert alert-info">Tilldela <code>Application.Read.All</code> (app-behörighet) till applikationen för att se exakt utgångsdatum.</div>';
+        return;
+      }
+
+      const matched = (data.credentials || []).find(c => c.isMatch);
+      const others  = (data.credentials || []).filter(c => !c.isMatch);
+
+      let html = '<div class="app-header-card">' +
+        '<div><div class="app-name">' + (data.displayName || '') + '</div>' +
+        '<div class="app-id">App ID: ' + (data.appId || '') + '</div></div>' +
+        '<span class="badge badge-valid">✓ Autentisering lyckades</span>' +
+      '</div>';
+
+      if (matched) {
+        html += credCard(matched, true);
+      } else {
+        html += '<div class="no-match">Ingen credential matchade hint <code>' + (data.hint || '') + '</code>. Appen verifierades men den specifika secredet hittades inte (kanske redan borttagen).</div>';
+      }
+
+      if (others.length > 0) {
+        html += '<div class="other-title">Övriga credentials på samma app</div>';
+        others.forEach(c => { html += credCard(c, false); });
+      }
+
+      out.innerHTML = html;
+    } catch (err) {
+      out.innerHTML = '<div class="alert alert-error"><strong>Nätverksfel</strong>' + err.message + '</div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Kontrollera giltighetstid';
+    }
+  });
+})();
+</script>
+</body>
+</html>

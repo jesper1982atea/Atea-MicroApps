@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple GSX Lookup – Atea</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --atea-green:      #008A00;
+      --atea-green-lite: #7BC87A;
+      --atea-gray:       #737D85;
+      --atea-dark:       #1E2832;
+      --atea-bg:         #F4F5F4;
+      --atea-border:     #DDE1E0;
+      --text:            #1E2832;
+      --text-muted:      #6B7280;
+      --card-bg:         white;
+    }
+
+    /* ── DARK MODE ── */
+    [data-theme="dark"] {
+      --atea-bg:     #111318;
+      --atea-border: #2A2D38;
+      --text:        #E2E4E2;
+      --text-muted:  #8B929A;
+      --card-bg:     #1C1F28;
+    }
+    [data-theme="dark"] body { background: #111318; }
+    [data-theme="dark"] .card { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .card-title { color: #E2E4E2; }
+    [data-theme="dark"] header { background: #0D0F14; }
+    [data-theme="dark"] .detail-val { background: #1C1F28 !important; border-bottom-color: #2A2D38 !important; color: #E2E4E2 !important; }
+    [data-theme="dark"] .detail-label { background: #252830 !important; color: #8B929A !important; border-bottom-color: #2A2D38 !important; }
+    [data-theme="dark"] textarea,
+    [data-theme="dark"] input[type=text],
+    [data-theme="dark"] input[type=email],
+    [data-theme="dark"] input[type=password],
+    [data-theme="dark"] input[type=search],
+    [data-theme="dark"] select { background: #1C1F28 !important; color: #E2E4E2 !important; border-color: #2A2D38 !important; }
+    [data-theme="dark"] table thead tr { background: #252830; }
+    [data-theme="dark"] table thead th { background: #252830; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr { border-bottom-color: #2A2D38; }
+    [data-theme="dark"] table tbody tr:hover { background: #252830; }
+    [data-theme="dark"] td { color: #E2E4E2; }
+    [data-theme="dark"] .modal { background: #1C1F28; }
+    [data-theme="dark"] .modal-body { border-top-color: #2A2D38; }
+    [data-theme="dark"] .modal-hero { background: linear-gradient(135deg, #1a2a1a 0%, #1C1F28 100%); border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .btn-ghost { background: #1C1F28; border-color: #2A2D38; color: #8B929A; }
+    [data-theme="dark"] .btn-ghost:hover { background: #252830; color: #E2E4E2; }
+    [data-theme="dark"] .btn-secondary { background: #252830; border-color: #2A2D38; color: #E2E4E2; }
+    [data-theme="dark"] .alert-info    { background: #1a2038; border-color: #2a3a58; color: #93b4e0; }
+    [data-theme="dark"] .alert-warning { background: #2a2010; border-color: #4a3808; color: #d4a04a; }
+    [data-theme="dark"] .alert-error   { background: #2a1010; border-color: #4a1818; color: #e08080; }
+    [data-theme="dark"] .alert-ok, [data-theme="dark"] .alert-success { background: #102a10; border-color: #184a18; color: #80c880; }
+    [data-theme="dark"] .page-tabs { border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .page-tab-btn { color: #8B929A; }
+    [data-theme="dark"] .page-tab-btn:hover { color: #E2E4E2; }
+    [data-theme="dark"] .table-wrap { border-color: #2A2D38; }
+    [data-theme="dark"] .empty-state { color: #8B929A; }
+    [data-theme="dark"] .count-label { color: #8B929A; }
+    [data-theme="dark"] .section-banner { opacity: 0.9; }
+    [data-theme="dark"] .quick-nav { background: #1C1F28; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .quick-nav a { color: #8B929A; }
+    [data-theme="dark"] .quick-nav a:hover { color: var(--atea-green-lite); }
+    [data-theme="dark"] input[type=checkbox] { accent-color: var(--atea-green); }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--atea-bg); color: var(--text); min-height: 100vh; }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--atea-dark);
+      color: white;
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .atea-logo { display: flex; align-items: center; text-decoration: none; }
+    .atea-logo img { height: 28px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+    .header-subtitle { font-size: 0.85rem; color: rgba(255,255,255,0.55); font-weight: 400; }
+    .header-nav { display: flex; align-items: center; gap: 4px; }
+    .nav-link {
+      color: rgba(255,255,255,0.7); text-decoration: none;
+      font-size: 0.82rem; font-weight: 500;
+      padding: 6px 12px; border-radius: 6px;
+      display: flex; align-items: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.08); color: white; }
+    .nav-link.active { background: rgba(123,200,122,0.15); color: var(--atea-green-lite); }
+
+    /* ── MAIN ── */
+    main { max-width: 1400px; margin: 32px auto; padding: 0 24px; }
+
+    .card {
+      background: var(--card-bg); border-radius: 10px;
+      padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      margin-bottom: 20px; border: 1px solid var(--atea-border);
+    }
+    .card-title {
+      font-size: 0.88rem; font-weight: 700; color: var(--atea-dark);
+      margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+    }
+    .card-title-dot { width: 3px; height: 16px; background: var(--atea-green); border-radius: 2px; }
+
+    textarea {
+      width: 100%; height: 130px;
+      border: 1.5px solid var(--atea-border); border-radius: 7px;
+      padding: 11px 13px; font-size: 0.88rem;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      resize: vertical; line-height: 1.7; color: var(--text);
+      transition: border-color 0.2s; background: #FAFAFA;
+    }
+    textarea:focus { outline: none; border-color: var(--atea-green); background: var(--card-bg); }
+    textarea::placeholder { color: #B0B5B0; }
+
+    .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+
+    button {
+      padding: 9px 18px; border: none; border-radius: 7px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--atea-green); color: white; }
+    .btn-primary:hover { background: #006E00; }
+    .btn-primary:disabled { background: #7BC87A; cursor: not-allowed; opacity: 0.7; }
+    .btn-success { background: #1D6FA4; color: white; }
+    .btn-success:hover { background: #155a87; }
+    .btn-success:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost { background: var(--atea-bg); color: var(--text-muted); border: 1px solid var(--atea-border); }
+    .btn-ghost:hover { background: #EAEBEA; color: var(--text); }
+
+    .progress-wrap { margin-top: 14px; }
+    .progress-bar-bg { background: #E5E7E5; border-radius: 99px; height: 5px; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--atea-green), var(--atea-green-lite));
+      border-radius: 99px; transition: width 0.3s; width: 0%;
+    }
+    .progress-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead th {
+      background: #F7F8F7; padding: 9px 12px; text-align: left;
+      font-weight: 600; color: var(--atea-gray);
+      border-bottom: 2px solid var(--atea-border); white-space: nowrap;
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    tbody tr { border-bottom: 1px solid #F0F2F0; cursor: pointer; transition: background 0.1s; }
+    tbody tr:hover { background: #F0F8F0; }
+    tbody tr.loading-row { cursor: default; }
+    tbody tr.loading-row:hover { background: transparent; }
+    td { padding: 9px 12px; vertical-align: middle; color: var(--text); }
+    td.wrap-text { white-space: pre-wrap; max-width: 300px; word-break: break-word; font-size: 0.74rem; color: var(--text-muted); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 99px; font-size: 0.73rem; font-weight: 600; white-space: nowrap;
+    }
+    .badge-ok      { background: #DCFCE7; color: #15803D; }
+    .badge-error   { background: #FEE2E2; color: #DC2626; }
+    .badge-warning { background: #FEF9C3; color: #92400E; }
+    .badge-neutral { background: #F1F5F9; color: #475569; }
+    .badge-loading { background: #E0F2FE; color: #0369A1; }
+
+    .device-img-sm { width: 34px; height: 34px; object-fit: contain; }
+    .serial { font-family: 'SF Mono','Fira Code',monospace; font-size: 0.8rem; }
+    .bool-yes { color: var(--atea-green); font-weight: 600; }
+    .bool-no  { color: #C4C9C4; }
+
+    .empty-state { text-align: center; padding: 48px 24px; color: #B0B5B0; }
+    .empty-state svg { width: 44px; height: 44px; fill: #D0D5D0; margin-bottom: 12px; }
+
+    .stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stat { background: #F7F8F7; border: 1px solid var(--atea-border); border-radius: 8px; padding: 10px 16px; font-size: 0.8rem; }
+    .stat strong { display: block; font-size: 1.25rem; font-weight: 700; }
+    .stat span { color: var(--text-muted); }
+    .stat.ok strong { color: var(--atea-green); }
+    .stat.err strong { color: #DC2626; }
+    .stat.tot strong { color: var(--atea-dark); }
+
+    .hint { margin-top: 10px; font-size: 0.72rem; color: var(--text-muted); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 0.8s linear infinite; display: inline-block; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(20,28,20,0.5); backdrop-filter: blur(4px);
+      z-index: 100; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--card-bg); border-radius: 14px;
+      width: min(680px, 94vw); max-height: 88vh; overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+      transform: translateY(16px) scale(0.98);
+      transition: transform 0.2s cubic-bezier(.4,0,.2,1);
+      position: relative;
+    }
+    .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+    .modal-close {
+      position: absolute; top: 14px; right: 14px;
+      background: rgba(0,0,0,0.06); border: none; border-radius: 50%;
+      width: 30px; height: 30px; cursor: pointer; font-size: 0.9rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; z-index: 10; color: #555;
+    }
+    .modal-close:hover { background: rgba(0,0,0,0.12); }
+
+    .modal-hero {
+      background: linear-gradient(135deg, var(--atea-dark) 0%, #1a3828 100%);
+      border-radius: 14px 14px 0 0; padding: 28px 26px 22px;
+      display: flex; align-items: center; gap: 20px; color: white;
+    }
+    .modal-hero-img {
+      width: 76px; height: 76px; object-fit: contain;
+      background: rgba(255,255,255,0.08); border-radius: 12px; padding: 6px; flex-shrink: 0;
+    }
+    .modal-hero-img-placeholder {
+      width: 76px; height: 76px; background: rgba(255,255,255,0.08);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .modal-hero-img-placeholder svg { width: 36px; height: 36px; fill: rgba(255,255,255,0.35); }
+    .modal-hero-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+    .modal-hero-sub { font-size: 0.8rem; opacity: 0.55; margin-top: 3px; font-family: 'SF Mono','Fira Code',monospace; }
+    .modal-hero-badge { margin-top: 9px; }
+    .warranty-badge-big {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 99px; font-size: 0.78rem; font-weight: 700;
+    }
+    .warranty-ok      { background: rgba(123,200,122,0.2); color: #7BC87A; }
+    .warranty-error   { background: rgba(239,68,68,0.2);   color: #F87171; }
+    .warranty-warning { background: rgba(234,179,8,0.2);   color: #FACC15; }
+
+    .modal-body { padding: 22px 26px; }
+    .detail-section { margin-bottom: 20px; }
+    .detail-section-title {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--atea-gray); margin-bottom: 9px;
+    }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px; overflow: hidden; border: 1px solid #EEF0EE; }
+    .detail-key { background: #F7F8F7; padding: 8px 13px; font-size: 0.76rem; font-weight: 600; color: #64748B; border-bottom: 1px solid #EEF0EE; }
+    .detail-val { background: var(--card-bg); padding: 8px 13px; font-size: 0.8rem; color: var(--text); border-bottom: 1px solid #EEF0EE; word-break: break-word; }
+    .detail-grid > *:nth-last-child(-n+2) { border-bottom: none; }
+
+    .coverage-checks { display: flex; flex-wrap: wrap; gap: 7px; }
+    .coverage-check {
+      display: flex; align-items: center; gap: 6px;
+      background: #F7F8F7; border-radius: 7px; padding: 6px 11px;
+      font-size: 0.76rem; font-weight: 500;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .dot-yes { background: var(--atea-green); }
+    .dot-no  { background: #D1D5D1; }
+
+    .coverage-notes {
+      background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 7px;
+      padding: 11px 13px; font-size: 0.76rem; color: #92400E; line-height: 1.55; margin-top: 9px;
+    }
+    .coverage-notes p + p { margin-top: 5px; }
+    .days-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 700; }
+    .days-chip span { font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+    /* ── QLIKVIEW IMPORT ── */
+    .qlik-drop-zone {
+      border: 2px dashed var(--atea-border); border-radius: 10px;
+      padding: 32px; text-align: center; cursor: pointer;
+      transition: all 0.2s; color: var(--text-muted);
+    }
+    .qlik-drop-zone:hover, .qlik-drop-zone.drag-over {
+      border-color: var(--atea-green); background: rgba(0,138,0,0.04);
+      color: var(--text);
+    }
+    .qlik-drop-zone svg { display: block; margin: 0 auto 12px; opacity: 0.5; }
+    .qlik-col-picker {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .qlik-col-picker label { font-size: 0.85rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+    .qlik-col-picker select {
+      padding: 7px 12px; border-radius: 7px; border: 1px solid var(--atea-border);
+      background: var(--card-bg); color: var(--text); font-size: 0.85rem; min-width: 220px;
+    }
+    .qlik-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--atea-border); margin-bottom: 16px; }
+    .qlik-table-wrap table { border-collapse: collapse; width: 100%; font-size: 0.78rem; white-space: nowrap; }
+    .qlik-table-wrap th { background: #f3f5f3; color: var(--text-muted); font-weight: 600; padding: 8px 12px; border-bottom: 2px solid var(--atea-border); position: sticky; top: 0; z-index: 2; }
+    [data-theme="dark"] .qlik-table-wrap th { background: #252830; }
+    .qlik-table-wrap td { padding: 6px 12px; border-bottom: 1px solid var(--atea-border); color: var(--text); max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+    .qlik-table-wrap tr:hover td { background: rgba(0,138,0,0.04); }
+    .qlik-table-wrap th.serial-col, .qlik-table-wrap td.serial-col { background: rgba(0,138,0,0.07); font-weight: 600; font-family: monospace; }
+    [data-theme="dark"] .qlik-table-wrap th.serial-col { background: rgba(123,200,122,0.08); }
+    .qlik-combined-table { overflow-x: auto; border-radius: 8px; border: 1px solid var(--atea-border); }
+    .qlik-combined-table table { border-collapse: collapse; width: 100%; font-size: 0.78rem; white-space: nowrap; }
+    .qlik-combined-table th { background: #f3f5f3; color: var(--text-muted); font-weight: 600; padding: 8px 12px; border-bottom: 2px solid var(--atea-border); position: sticky; top: 0; }
+    [data-theme="dark"] .qlik-combined-table th { background: #252830; }
+    .qlik-combined-table td { padding: 6px 12px; border-bottom: 1px solid var(--atea-border); color: var(--text); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    .qlik-combined-table tr:hover td { background: rgba(0,138,0,0.04); }
+    .qlik-group-gsx th { background: rgba(0,138,0,0.08) !important; color: var(--atea-green) !important; }
+    [data-theme="dark"] .qlik-group-gsx th { background: rgba(123,200,122,0.08) !important; color: var(--atea-green-lite) !important; }
+    .qlik-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .qlik-stat { background: var(--atea-bg); border: 1px solid var(--atea-border); border-radius: 8px; padding: 8px 16px; font-size: 0.82rem; }
+    .qlik-stat strong { font-size: 1rem; display: block; color: var(--atea-green); }
+    [data-theme="dark"] .qlik-drop-zone { border-color: #2A2D38; color: #8B929A; }
+    [data-theme="dark"] .qlik-drop-zone:hover, [data-theme="dark"] .qlik-drop-zone.drag-over { border-color: var(--atea-green-lite); background: rgba(123,200,122,0.05); }
+    [data-theme="dark"] .qlik-table-wrap th { background: #252830; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .qlik-table-wrap td { border-bottom-color: #2A2D38; color: #E2E4E2; }
+    [data-theme="dark"] .qlik-table-wrap tr:hover td { background: #252830; }
+    [data-theme="dark"] .qlik-table-wrap th.serial-col, [data-theme="dark"] .qlik-table-wrap td.serial-col { background: rgba(123,200,122,0.08); }
+    [data-theme="dark"] .qlik-combined-table th { background: #252830; color: #8B929A; border-bottom-color: #2A2D38; }
+    [data-theme="dark"] .qlik-combined-table td { border-bottom-color: #2A2D38; color: #E2E4E2; }
+    [data-theme="dark"] .qlik-stat { background: #1C1F28; border-color: #2A2D38; }
+    [data-theme="dark"] .qlik-col-picker select { background: #1C1F28; border-color: #2A2D38; color: #E2E4E2; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="atea-logo" href="/">
+      <img src="/atea.png" alt="Atea" />
+    </a>
+    <div class="header-divider"></div>
+    <span class="header-subtitle">
+      <svg width="13" height="13" viewBox="0 0 814 1000" fill="rgba(255,255,255,0.5)" style="margin-right:5px;vertical-align:-1px"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.5 135.4-317.3 269-317.3 70.6 0 129.5 46.4 173.1 46.4 41.8 0 108.2-49.6 185.6-49.6 29.9 0 133.1 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg>
+      Apple GSX Lookup
+    </span>
+  </div>
+  <nav class="header-nav" id="appNav">
+  </nav>
+  <div style="display:flex;align-items:center;gap:6px;margin-left:16px">
+    <button onclick="window.toggleTheme()" title="Växla tema"
+      style="background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:6px;font-size:1rem;color:rgba(255,255,255,0.7);transition:all 0.15s;line-height:1"
+      onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'"
+      id="themeToggleBtn">🌙</button>
+    <div style="display:flex;align-items:center;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden">
+      <button onclick="window.applyLang('sv')" id="langBtnSv"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">SV</button>
+      <button onclick="window.applyLang('en')" id="langBtnEn"
+        style="border:none;cursor:pointer;padding:5px 10px;font-size:0.75rem;font-weight:600;background:transparent;color:rgba(255,255,255,0.6);transition:all 0.15s">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot"></div><span data-i18n="gsx_paste_serials">Klistra in serienummer</span></div>
+    <textarea id="serialInput" data-i18n-placeholder="gsx_placeholder" placeholder="Klistra in ett eller flera Apple-serienummer, ett per rad:
+C02XG2JHJGH5
+FVFXQ2ABCD
+DNFWXXXXMDMQ"></textarea>
+    <div class="actions">
+      <button class="btn-primary" id="fetchBtn" onclick="fetchAll()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <span data-i18n="btn_fetch">Hämta information</span>
+      </button>
+      <button class="btn-success" id="exportBtn" onclick="exportExcel()" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span data-i18n="btn_export_excel">Exportera Excel</span>
+      </button>
+      <button class="btn-ghost" id="emailBtn" onclick="openEmailDialog()" disabled style="display:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,13 22,4"/></svg>
+        Maila resultat
+      </button>
+      <button class="btn-ghost" onclick="clearAll()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        <span data-i18n="btn_clear">Rensa</span>
+      </button>
+    </div>
+    <div class="progress-wrap" id="progressWrap" style="display:none">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">Hämtar...</div>
+    </div>
+  </div>
+
+  <div class="card" id="resultsCard" style="display:none">
+    <div class="stats" id="stats"></div>
+    <div class="table-wrap">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">👆 Klicka på en rad för detaljvy</p>
+  </div>
+
+  <div class="card" id="emptyCard">
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+      <p>Inga resultat ännu. Klistra in serienummer och klicka <strong>"Hämta information"</strong>.</p>
+    </div>
+  </div>
+
+  <!-- ── QLIKVIEW IMPORT ── -->
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-dot"></div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;vertical-align:-2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span data-i18n="qlik_title">Qlikview Serienr Import Excel</span>
+    </div>
+
+    <div class="qlik-drop-zone" id="qlikDropZone"
+      ondragover="qlikDragOver(event)" ondragleave="qlikDragLeave(event)" ondrop="qlikDrop(event)"
+      onclick="document.getElementById('qlikFileInput').click()">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p style="font-size:0.9rem;font-weight:600;margin-bottom:4px" data-i18n="qlik_drop_hint">Dra och släpp Excel-fil här eller klicka för att välja</p>
+      <p style="font-size:0.78rem" data-i18n="qlik_drop_sub">Stöder .xlsx och .xls — Qlikview exportformat</p>
+      <input type="file" id="qlikFileInput" accept=".xlsx,.xls" style="display:none" onchange="qlikHandleFile(this.files[0])">
+    </div>
+  </div>
+
+  <!-- Qlikview table + column picker -->
+  <div class="card" id="qlikTableCard" style="display:none">
+    <div class="card-title">
+      <div class="card-title-dot"></div>
+      Importerad data — <span id="qlikFileName" style="font-weight:400;font-size:0.85rem;color:var(--text-muted)"></span>
+    </div>
+
+    <div class="qlik-col-picker">
+      <label data-i18n="qlik_serial_col">Serienummerkolumn:</label>
+      <select id="qlikSerialCol" onchange="qlikRenderTable()">
+        <option value="">— välj kolumn —</option>
+      </select>
+      <button class="btn-primary" id="qlikFetchBtn" onclick="qlikFetchGSX()" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <span data-i18n="qlik_fetch_gsx">Hämta från Apple GSX</span>
+      </button>
+      <button class="btn-ghost" onclick="qlikReset()" style="margin-left:auto">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        Rensa
+      </button>
+    </div>
+
+    <div class="qlik-stats" id="qlikStats" style="display:none">
+      <div class="qlik-stat"><strong id="qlikStatRows">0</strong>Rader</div>
+      <div class="qlik-stat"><strong id="qlikStatCols">0</strong>Kolumner</div>
+      <div class="qlik-stat"><strong id="qlikStatSerials">0</strong>Unika serienummer</div>
+    </div>
+
+    <div class="qlik-table-wrap" id="qlikTableWrap">
+      <table id="qlikTable"></table>
+    </div>
+
+    <div class="progress-wrap" id="qlikProgressWrap" style="display:none">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="qlikProgressFill"></div></div>
+      <div class="progress-label" id="qlikProgressLabel">Hämtar GSX-data...</div>
+    </div>
+  </div>
+
+  <!-- Qlikview + GSX combined results -->
+  <div class="card" id="qlikResultsCard" style="display:none">
+    <div class="card-title">
+      <div class="card-title-dot" style="background:var(--atea-green)"></div>
+      <span data-i18n="qlik_combined_title">Kombinerat resultat — Qlikview + Apple GSX</span>
+    </div>
+    <div class="qlik-stats">
+      <div class="qlik-stat"><strong id="qlikCombStatTotal">0</strong>Totalt rader</div>
+      <div class="qlik-stat"><strong id="qlikCombStatOk" style="color:#008A00">0</strong>GSX OK</div>
+      <div class="qlik-stat"><strong id="qlikCombStatFail" style="color:#C0392B">0</strong>Ej hittad</div>
+    </div>
+    <div class="actions" style="margin-bottom:16px">
+      <button class="btn-success" id="qlikExportBtn" onclick="qlikExportExcel()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span data-i18n="qlik_export_btn">Exportera kombinerad Excel</span>
+      </button>
+    </div>
+    <div class="qlik-combined-table" id="qlikCombinedTable"></div>
+  </div>
+</main>
+
+<!-- EMAIL DIALOG -->
+<div id="emailOverlay" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px)" onclick="if(event.target===this)closeEmailDialog()">
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card-bg,#fff);border-radius:14px;padding:28px 32px;max-width:460px;width:92%;box-shadow:0 16px 48px rgba(0,0,0,0.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h3 style="margin:0;font-size:1.1rem;display:flex;align-items:center;gap:8px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,13 22,4"/></svg>
+        Skicka GSX-resultat
+      </h3>
+      <button onclick="closeEmailDialog()" style="background:none;border:none;cursor:pointer;font-size:1.2rem;color:var(--text-muted,#666)">✕</button>
+    </div>
+    <div style="margin-bottom:14px">
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--text-muted,#555)">Mottagare (separera med komma)</label>
+      <input id="emailTo" type="email" multiple placeholder="namn@atea.se, kollega@atea.se"
+        style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:7px;border:1.5px solid var(--border,#ccc);background:var(--card-bg,#fff);color:var(--text-main,#111);font-size:0.9rem"/>
+    </div>
+    <div style="margin-bottom:18px">
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--text-muted,#555)">Ämne (valfritt)</label>
+      <input id="emailSubject" type="text" placeholder="Apple GSX – resultatlista"
+        style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:7px;border:1.5px solid var(--border,#ccc);background:var(--card-bg,#fff);color:var(--text-main,#111);font-size:0.9rem"/>
+    </div>
+    <div style="margin-bottom:18px;padding:10px 13px;background:var(--bg,#f5f7fa);border-radius:7px;font-size:0.82rem;color:var(--text-muted,#666)">
+      📋 Skickar <strong id="emailRowCount">0</strong> rader som HTML-tabell via ditt Microsoft-konto (Graph).
+    </div>
+    <div id="emailStatus" style="margin-bottom:10px;min-height:20px"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button onclick="closeEmailDialog()" style="padding:9px 20px;border-radius:7px;border:1.5px solid var(--border,#ccc);background:none;cursor:pointer;font-size:0.88rem">Avbryt</button>
+      <button id="emailSendBtn" onclick="sendEmail()"
+        style="padding:9px 22px;border-radius:7px;border:none;background:#0066cc;color:#fff;font-weight:600;cursor:pointer;font-size:0.88rem;display:flex;align-items:center;gap:6px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Skicka
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBackdrop(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+  let results = [];
+  let allColumns = new Set();
+
+  const WRAP_COLS = new Set(['device.ctoConfiguration','device.warrantyInfo.deviceCoverageDetails']);
+
+  const PRIORITY_COLS = [
+    'serialNumber','lookupStatus','device.productImageURL',
+    'device.productDescription','device.warrantyInfo.warrantyStatusDescription',
+    'device.warrantyInfo.purchaseDate','device.warrantyInfo.daysRemaining',
+    'device.warrantyInfo.purchaseCountryDesc','device.configDescription',
+    'device.configCode','device.identifiers.serial',
+    'device.depEnrolled','device.loaner','device.activationDetails.unlocked',
+  ];
+
+  function getSerials() {
+    return [...new Set(
+      document.getElementById('serialInput').value
+        .split(/[\n,;]+/).map(s=>s.trim().toUpperCase()).filter(s=>s.length>0)
+    )];
+  }
+
+  async function fetchAll() {
+    const serials = getSerials();
+    if (!serials.length) { alert('Klistra in minst ett serienummer.'); return; }
+    results=[]; allColumns=new Set();
+    document.getElementById('fetchBtn').disabled=true;
+    document.getElementById('exportBtn').disabled=true;
+    document.getElementById('progressWrap').style.display='block';
+    document.getElementById('resultsCard').style.display='none';
+    document.getElementById('emptyCard').style.display='none';
+
+    for (let i=0; i<serials.length; i++) {
+      const serial=serials[i];
+      updateProgress(i, serials.length, serial);
+      const row={serialNumber:serial, lookupStatus:'loading', _device:null};
+      results.push(row); renderTable();
+      try {
+        const res=await fetch(`/api/gsx?deviceid=${encodeURIComponent(serial)}`);
+        const text=await res.text();
+        let parsed;
+        try { parsed=JSON.parse(text); if(typeof parsed==='string') parsed=JSON.parse(parsed.replace(/"$/,'')); }
+        catch { parsed={rawResponse:text}; }
+        row._device=parsed.device||null;
+        row.lookupStatus=res.ok?'ok':'error';
+        flattenObject(parsed,'',row);
+        Object.keys(row).filter(k=>k!=='lookupStatus'&&!k.startsWith('_')).forEach(k=>allColumns.add(k));
+      } catch(err) { row.lookupStatus='error'; row.errorMessage=err.message; allColumns.add('errorMessage'); }
+      renderTable();
+    }
+    updateProgress(serials.length,serials.length,'');
+    document.getElementById('fetchBtn').disabled=false;
+    document.getElementById('exportBtn').disabled=false;
+    // Show email button if Graph token available
+    fetch('/api/graph/token/status').then(r=>r.json()).then(d=>{
+      const btn=document.getElementById('emailBtn');
+      if(d.hasToken){ btn.style.display=''; btn.disabled=false; }
+    }).catch(()=>{});
+  }
+
+  function flattenObject(obj,prefix,target) {
+    if (typeof obj!=='object'||obj===null) return;
+    for (const [k,v] of Object.entries(obj)) {
+      const key=prefix?`${prefix}.${k}`:k;
+      if (Array.isArray(v)) target[key]=v.join('\n');
+      else if (typeof v==='object'&&v!==null) flattenObject(v,key,target);
+      else target[key]=v;
+    }
+  }
+
+  function updateProgress(done,total,current) {
+    const pct=total===0?100:Math.round((done/total)*100);
+    document.getElementById('progressFill').style.width=pct+'%';
+    document.getElementById('progressLabel').textContent=
+      done<total?`Hämtar ${done+1} av ${total}: ${current}…`
+               :`✅ Klart! ${total} enhet${total!==1?'er':''} behandlade.`;
+  }
+
+  function buildColumns() {
+    const extra=[...allColumns].filter(c=>!PRIORITY_COLS.includes(c)&&c!=='lookupStatus').sort();
+    return [...PRIORITY_COLS.filter(c=>allColumns.has(c)||c==='serialNumber'||c==='lookupStatus'),...extra];
+  }
+
+  function renderTable() {
+    if (!results.length) return;
+    document.getElementById('resultsCard').style.display='block';
+    document.getElementById('emptyCard').style.display='none';
+    const cols=buildColumns();
+    document.getElementById('tableHead').innerHTML='<tr>'+cols.map(c=>`<th>${friendlyName(c)}</th>`).join('')+'</tr>';
+    document.getElementById('tableBody').innerHTML=results.map((row,idx)=>{
+      const loading=row.lookupStatus==='loading';
+      return `<tr${loading?' class="loading-row"':''}${loading?'':` onclick="openModal(${idx})"`}>
+        ${cols.map(col=>renderCell(col,row)).join('')}</tr>`;
+    }).join('');
+    const ok=results.filter(r=>r.lookupStatus==='ok').length;
+    const err=results.filter(r=>r.lookupStatus==='error').length;
+    const ld=results.filter(r=>r.lookupStatus==='loading').length;
+    document.getElementById('stats').innerHTML=`
+      <div class="stat tot"><strong>${results.length}</strong><span>Totalt</span></div>
+      <div class="stat ok"><strong>${ok}</strong><span>OK</span></div>
+      <div class="stat err"><strong>${err}</strong><span>Fel</span></div>
+      ${ld?`<div class="stat"><strong>${ld}</strong><span>Hämtar…</span></div>`:''}`;
+  }
+
+  function renderCell(col,row) {
+    const val=row[col];
+    if (col==='serialNumber') return `<td class="serial">${esc(val??'')}</td>`;
+    if (col==='lookupStatus') return `<td>${lookupBadge(val)}</td>`;
+    if (col==='device.productImageURL') return val?`<td><img class="device-img-sm" src="${esc(val)}" alt="" onerror="this.style.display='none'"/></td>`:'<td></td>';
+    if (col==='device.warrantyInfo.warrantyStatusDescription') return `<td>${warrantyBadgeSmall(val)}</td>`;
+    if (typeof val==='boolean') return val?`<td><span class="bool-yes">✓ Ja</span></td>`:`<td><span class="bool-no">–</span></td>`;
+    if (col==='device.warrantyInfo.purchaseDate'&&val) return `<td>${String(val).slice(0,10)}</td>`;
+    if (WRAP_COLS.has(col)) return `<td class="wrap-text">${esc(String(val??''))}</td>`;
+    return `<td>${esc(String(val??''))}</td>`;
+  }
+
+  function lookupBadge(s) {
+    if (s==='ok')      return '<span class="badge badge-ok">✓ OK</span>';
+    if (s==='error')   return '<span class="badge badge-error">✗ Fel</span>';
+    if (s==='loading') return '<span class="badge badge-loading"><span class="spin">⟳</span> Hämtar</span>';
+    return `<span class="badge badge-neutral">${esc(s)}</span>`;
+  }
+  function warrantyBadgeSmall(desc) {
+    if (!desc) return '';
+    const d=desc.toLowerCase();
+    if (d.includes('active')||d.includes('applecare')||d.includes('covered')) return `<span class="badge badge-ok">✓ ${esc(desc)}</span>`;
+    if (d.includes('out')||d.includes('no coverage')||d.includes('expired')) return `<span class="badge badge-error">${esc(desc)}</span>`;
+    return `<span class="badge badge-warning">${esc(desc)}</span>`;
+  }
+  function friendlyName(col) {
+    const map={'serialNumber':'Serienummer','lookupStatus':'Status','device.productImageURL':'Bild','device.productDescription':'Produkt','device.configDescription':'Konfiguration','device.configCode':'Config-kod','device.identifiers.serial':'Serial (GSX)','device.warrantyInfo.warrantyStatusDescription':'Garantistatus','device.warrantyInfo.warrantyStatusCode':'Garantikod','device.warrantyInfo.purchaseDate':'Köpdatum','device.warrantyInfo.registrationDate':'Registreringsdatum','device.warrantyInfo.daysRemaining':'Dagar kvar','device.warrantyInfo.purchaseCountryDesc':'Köpland','device.warrantyInfo.purchaseCountryCode':'Landskod','device.warrantyInfo.onsiteCoverage':'Onsite','device.warrantyInfo.laborCovered':'Arbete täckt','device.warrantyInfo.limitedWarranty':'Begränsad garanti','device.warrantyInfo.partCovered':'Del täckt','device.warrantyInfo.personalized':'Personlig','device.warrantyInfo.deviceCoverageDetails':'Täckningsdetaljer','device.depEnrolled':'DEP','device.loaner':'Lån','device.activationDetails.unlocked':'Upplåst','device.ctoConfiguration':'CTO-konfig','device.productLine':'Produktlinje'};
+    return map[col]||col.replace(/^device\./,'').replace(/\./g,' › ');
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  // ── MODAL ──
+  function openModal(idx) {
+    const row=results[idx];
+    if (!row||row.lookupStatus==='loading') return;
+    document.getElementById('modalContent').innerHTML=buildModalHTML(row);
+    document.getElementById('modalOverlay').classList.add('open');
+    document.body.style.overflow='hidden';
+  }
+  function closeModal(){document.getElementById('modalOverlay').classList.remove('open');document.body.style.overflow='';}
+  function closeModalOnBackdrop(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+  function buildModalHTML(row) {
+    const d=row._device; const serial=row.serialNumber;
+    if (!d) return `<div class="modal-hero"><div class="modal-hero-img-placeholder"><svg viewBox="0 0 814 1000"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.5 135.4-317.3 269-317.3 70.6 0 129.5 46.4 173.1 46.4 41.8 0 108.2-49.6 185.6-49.6 29.9 0 133.1 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg></div><div><div class="modal-hero-title">${esc(serial)}</div><div class="modal-hero-sub">Ingen data</div></div></div><div class="modal-body"><p style="color:#64748b">Kunde inte hämta data för detta serienummer.</p></div>`;
+    const w=d.warrantyInfo||{};
+    const productName=(d.productDescription||'').replace(/^VIN,/,'');
+    const configName=(d.configDescription||'').replace(/^VIN,/,'');
+    const imgURL=d.productImageURL||'';
+    const warrantyDesc=w.warrantyStatusDescription||'';
+    const daysLeft=w.daysRemaining??null;
+    const wd=warrantyDesc.toLowerCase();
+    let wClass='warranty-warning',wIcon='⚠';
+    if (wd.includes('active')||wd.includes('applecare')) {wClass='warranty-ok';wIcon='✓';}
+    else if (wd.includes('out')||wd.includes('no coverage')) {wClass='warranty-error';wIcon='✗';}
+    const daysColor=daysLeft>90?'#008A00':daysLeft>30?'#D97706':'#DC2626';
+    const heroImg=imgURL?`<img class="modal-hero-img" src="${esc(imgURL)}" alt="" onerror="this.style.display='none'">`:`<div class="modal-hero-img-placeholder"><svg viewBox="0 0 814 1000"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.5 135.4-317.3 269-317.3 70.6 0 129.5 46.4 173.1 46.4 41.8 0 108.2-49.6 185.6-49.6 29.9 0 133.1 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg></div>`;
+    const checks=[{label:'Begränsad garanti',val:w.limitedWarranty},{label:'Arbete täckt',val:w.laborCovered},{label:'Delar täckta',val:w.partCovered},{label:'Onsite',val:w.onsiteCoverage}];
+    const notes=Array.isArray(w.deviceCoverageDetails)?w.deviceCoverageDetails:(w.deviceCoverageDetails?String(w.deviceCoverageDetails).split('\n'):[]);
+    return `
+      <div class="modal-hero">
+        ${heroImg}
+        <div>
+          <div class="modal-hero-title">${esc(productName||serial)}</div>
+          <div class="modal-hero-sub">${esc(serial)}</div>
+          ${configName?`<div class="modal-hero-sub" style="margin-top:2px">${esc(configName)}</div>`:''}
+          <div class="modal-hero-badge"><span class="warranty-badge-big ${wClass}">${wIcon} ${esc(warrantyDesc)}</span></div>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="detail-section">
+          <div class="detail-section-title">Garanti</div>
+          ${daysLeft!==null?`<div style="margin-bottom:11px"><div class="days-chip" style="color:${daysColor}">${daysLeft} <span>dagar kvar på garanti</span></div></div>`:''}
+          <div class="detail-grid">
+            <div class="detail-key">Köpdatum</div><div class="detail-val">${esc(w.purchaseDate?w.purchaseDate.slice(0,10):'–')}</div>
+            <div class="detail-key">Registreringsdatum</div><div class="detail-val">${esc(w.registrationDate?w.registrationDate.slice(0,10):'–')}</div>
+            <div class="detail-key">Köpland</div><div class="detail-val">${esc(w.purchaseCountryDesc||'–')}${w.purchaseCountryCode?` (${esc(w.purchaseCountryCode)})`:''}</div>
+            <div class="detail-key">Garantikod</div><div class="detail-val">${esc(w.warrantyStatusCode||'–')}</div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title">Täckning</div>
+          <div class="coverage-checks">${checks.map(c=>`<div class="coverage-check"><div class="dot ${c.val?'dot-yes':'dot-no'}"></div>${esc(c.label)}</div>`).join('')}</div>
+          ${notes.length?`<div class="coverage-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title">Enhet</div>
+          <div class="detail-grid">
+            <div class="detail-key">Serienummer</div><div class="detail-val" style="font-family:monospace">${esc(serial)}</div>
+            <div class="detail-key">Config-kod</div><div class="detail-val">${esc(d.configCode||'–')}</div>
+            <div class="detail-key">DEP-inskriven</div><div class="detail-val">${d.depEnrolled?'<span style="color:#008A00;font-weight:600">✓ Ja</span>':'<span style="color:#C4C9C4">–</span>'}</div>
+            <div class="detail-key">Lånenhet</div><div class="detail-val">${d.loaner?'<span style="color:#008A00;font-weight:600">✓ Ja</span>':'<span style="color:#C4C9C4">–</span>'}</div>
+            <div class="detail-key">Upplåst</div><div class="detail-val">${d.activationDetails?.unlocked?'<span style="color:#008A00;font-weight:600">✓ Ja</span>':'<span style="color:#C4C9C4">–</span>'}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ── EXPORT ──
+  function exportExcel() {
+    if (!results.length) return;
+    const cols=buildColumns().filter(c=>c!=='device.productImageURL');
+    const rows=results.map(row=>{const obj={};cols.forEach(col=>{obj[friendlyName(col)]=row[col]??'';});return obj;});
+    const headers=cols.map(c=>friendlyName(c));
+    const ws=XLSX.utils.json_to_sheet(rows,{header:headers});
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'GSX Lookup');
+    ws['!cols']=headers.map(h=>({wch:Math.max(h.length,...rows.map(r=>String(r[h]??'').split('\n')[0].length),10)}));
+    XLSX.writeFile(wb,`atea-gsx-${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function clearAll() {
+    results=[]; allColumns=new Set();
+    document.getElementById('serialInput').value='';
+    document.getElementById('resultsCard').style.display='none';
+    document.getElementById('emptyCard').style.display='block';
+    document.getElementById('progressWrap').style.display='none';
+    document.getElementById('exportBtn').disabled=true;
+  }
+
+  // ── QLIKVIEW IMPORT ──────────────────────────────────────────────────────────
+  let qlikRows = [];        // raw data rows (array of objects)
+  let qlikHeaders = [];     // column names
+  let qlikGsxMap = {};      // { serial: gsxResult }
+  let qlikCombined = [];    // final combined rows
+
+  function qlikDragOver(e) { e.preventDefault(); document.getElementById('qlikDropZone').classList.add('drag-over'); }
+  function qlikDragLeave()  { document.getElementById('qlikDropZone').classList.remove('drag-over'); }
+  function qlikDrop(e) {
+    e.preventDefault();
+    document.getElementById('qlikDropZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) qlikHandleFile(file);
+  }
+
+  function qlikHandleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const raw = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd' });
+        if (!raw.length) return;
+
+        qlikHeaders = raw[0].map(h => String(h || '').trim());
+
+        // Skip summary row (all cells equal 'S:a') if present
+        const dataStart = (raw[1] && raw[1].every(v => String(v||'').trim() === 'S:a')) ? 2 : 1;
+        qlikRows = raw.slice(dataStart).filter(r => r.some(v => v != null && String(v).trim() !== ''));
+
+        document.getElementById('qlikFileName').textContent = file.name;
+        document.getElementById('qlikTableCard').style.display = 'block';
+        document.getElementById('qlikResultsCard').style.display = 'none';
+        qlikGsxMap = {};
+        qlikCombined = [];
+
+        // Populate column selector
+        const sel = document.getElementById('qlikSerialCol');
+        sel.innerHTML = '<option value="">— välj kolumn —</option>';
+        qlikHeaders.forEach((h, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = h || `Kolumn ${i+1}`;
+          // Auto-detect serial-like column name
+          if (/serie|serial|sn\b/i.test(h)) opt.selected = true;
+          sel.appendChild(opt);
+        });
+
+        qlikRenderTable();
+
+        // Update stats
+        document.getElementById('qlikStatRows').textContent = qlikRows.length;
+        document.getElementById('qlikStatCols').textContent = qlikHeaders.length;
+        document.getElementById('qlikStats').style.display = 'flex';
+
+        const dropZone = document.getElementById('qlikDropZone');
+        dropZone.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--atea-green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <p style="font-size:0.85rem;color:var(--atea-green);font-weight:600">${file.name} inläst — ${qlikRows.length} rader</p>
+          <p style="font-size:0.75rem;color:var(--text-muted)">Klicka för att byta fil</p>
+          <input type="file" id="qlikFileInput" accept=".xlsx,.xls" style="display:none" onchange="qlikHandleFile(this.files[0])">`;
+        dropZone.onclick = () => document.getElementById('qlikFileInput').click();
+
+      } catch(err) {
+        alert('Kunde inte läsa Excel-filen: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function qlikRenderTable() {
+    const colIdx = parseInt(document.getElementById('qlikSerialCol').value);
+    const hasSerial = !isNaN(colIdx);
+    document.getElementById('qlikFetchBtn').disabled = !hasSerial;
+
+    // Compute unique serials
+    if (hasSerial) {
+      const serials = [...new Set(qlikRows.map(r => String(r[colIdx]||'').trim().toUpperCase()).filter(s => s))];
+      document.getElementById('qlikStatSerials').textContent = serials.length;
+      document.getElementById('qlikStats').style.display = 'flex';
+    }
+
+    // Render table — show all columns but highlight serial col
+    const table = document.getElementById('qlikTable');
+    const thead = qlikHeaders.map((h, i) =>
+      `<th class="${i === colIdx ? 'serial-col' : ''}">${esc(h || `Kol ${i+1}`)}</th>`
+    ).join('');
+
+    const tbody = qlikRows.slice(0, 200).map(row =>
+      `<tr>${qlikHeaders.map((_, i) => {
+        const v = row[i] != null ? String(row[i]) : '';
+        return `<td class="${i === colIdx ? 'serial-col' : ''}" title="${esc(v)}">${esc(v.length > 40 ? v.slice(0,40)+'…' : v)}</td>`;
+      }).join('')}</tr>`
+    ).join('');
+
+    table.innerHTML = `<thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody>`;
+    if (qlikRows.length > 200) {
+      document.getElementById('qlikTableWrap').insertAdjacentHTML('afterend',
+        `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:6px">Visar 200 av ${qlikRows.length} rader i förhandsgranskning. Alla hämtas vid GSX-sökning.</p>`);
+    }
+  }
+
+  async function qlikFetchGSX() {
+    const colIdx = parseInt(document.getElementById('qlikSerialCol').value);
+    if (isNaN(colIdx)) return;
+
+    const serials = [...new Set(
+      qlikRows.map(r => String(r[colIdx]||'').trim().toUpperCase()).filter(s => s.length > 3)
+    )];
+    if (!serials.length) { alert('Inga serienummer hittades i vald kolumn.'); return; }
+
+    document.getElementById('qlikFetchBtn').disabled = true;
+    document.getElementById('qlikProgressWrap').style.display = 'block';
+    qlikGsxMap = {};
+
+    for (let i = 0; i < serials.length; i++) {
+      const s = serials[i];
+      document.getElementById('qlikProgressFill').style.width = `${Math.round((i+1)/serials.length*100)}%`;
+      document.getElementById('qlikProgressLabel').textContent = `Hämtar ${i+1}/${serials.length} — ${s}`;
+      try {
+        const res = await fetch(`/api/gsx?serial=${encodeURIComponent(s)}`);
+        const data = await res.json();
+        qlikGsxMap[s] = data;
+      } catch { qlikGsxMap[s] = { error: 'Nätverksfel' }; }
+    }
+
+    document.getElementById('qlikProgressWrap').style.display = 'none';
+    document.getElementById('qlikFetchBtn').disabled = false;
+    qlikBuildCombined(colIdx);
+  }
+
+  function qlikBuildCombined(colIdx) {
+    // Build GSX column names from first successful result
+    const gsxSample = Object.values(qlikGsxMap).find(v => v && !v.error && v.device);
+    const gsxCols = gsxSample ? Object.keys(flattenGsxRow(gsxSample)) : ['lookupStatus'];
+
+    // Build combined rows
+    qlikCombined = qlikRows.map(row => {
+      const serial = String(row[colIdx]||'').trim().toUpperCase();
+      const gsx = qlikGsxMap[serial] || {};
+      const qlikObj = {};
+      qlikHeaders.forEach((h, i) => { qlikObj['Q: ' + (h || `Kol${i+1}`)] = row[i] != null ? String(row[i]) : ''; });
+      const gsxFlat = flattenGsxRow(gsx);
+      return { ...qlikObj, ...gsxFlat };
+    });
+
+    // Stats
+    const ok = qlikRows.filter(row => {
+      const s = String(row[colIdx]||'').trim().toUpperCase();
+      return qlikGsxMap[s] && !qlikGsxMap[s].error;
+    }).length;
+    document.getElementById('qlikCombStatTotal').textContent = qlikCombined.length;
+    document.getElementById('qlikCombStatOk').textContent = ok;
+    document.getElementById('qlikCombStatFail').textContent = qlikCombined.length - ok;
+
+    // Render combined table
+    const qlikKeys = qlikHeaders.map(h => 'Q: ' + h);
+    const gsxKeys = gsxSample ? Object.keys(flattenGsxRow(gsxSample)) : ['lookupStatus'];
+    const allKeys = [...qlikKeys, ...gsxKeys];
+
+    const groupHeader = `<tr>
+      <th colspan="${qlikKeys.length}" style="text-align:center;background:rgba(29,111,164,0.08);color:#1D6FA4;font-size:0.75rem;text-transform:uppercase;letter-spacing:.05em">Qlikview</th>
+      <th colspan="${gsxKeys.length}" style="text-align:center;background:rgba(0,138,0,0.08);color:var(--atea-green);font-size:0.75rem;text-transform:uppercase;letter-spacing:.05em">Apple GSX</th>
+    </tr>`;
+    const colHeaders = allKeys.map(k => `<th title="${esc(k)}">${esc(k.replace(/^Q: /,'').replace(/^device\./,'').slice(0,25))}</th>`).join('');
+    const bodyRows = qlikCombined.map(row =>
+      `<tr>${allKeys.map(k => `<td title="${esc(row[k]??'')}">${esc(String(row[k]??'').slice(0,40))}</td>`).join('')}</tr>`
+    ).join('');
+
+    document.getElementById('qlikCombinedTable').innerHTML =
+      `<table><thead>${groupHeader}<tr>${colHeaders}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+    document.getElementById('qlikResultsCard').style.display = 'block';
+    document.getElementById('qlikResultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function flattenGsxRow(gsx) {
+    const out = {};
+    if (!gsx || gsx.error) { out['GSX Status'] = gsx?.error || 'Ej hittad'; return out; }
+    out['GSX Status'] = gsx.lookupStatus || '';
+    const d = gsx.device || {};
+    out['Produktnamn'] = d.productDescription || '';
+    out['Garantistatus'] = d.warrantyInfo?.warrantyStatusDescription || '';
+    out['Garantidagar kvar'] = d.warrantyInfo?.daysRemaining ?? '';
+    out['Inköpsdatum'] = d.warrantyInfo?.purchaseDate || '';
+    out['Köpland'] = d.warrantyInfo?.purchaseCountryDesc || '';
+    out['Konfiguration'] = d.configDescription || '';
+    out['DEP-inskriven'] = d.depEnrolled ? 'Ja' : 'Nej';
+    out['Lånenhet'] = d.loaner ? 'Ja' : 'Nej';
+    return out;
+  }
+
+  function qlikExportExcel() {
+    if (!qlikCombined.length) return;
+    const ws = XLSX.utils.json_to_sheet(qlikCombined);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Qlikview + GSX');
+    const cols = Object.keys(qlikCombined[0] || {});
+    ws['!cols'] = cols.map(k => ({ wch: Math.max(k.length, ...qlikCombined.map(r => String(r[k]??'').length), 10) }));
+    XLSX.writeFile(wb, `atea-qlikview-gsx-${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function qlikReset() {
+    qlikRows = []; qlikHeaders = []; qlikGsxMap = {}; qlikCombined = [];
+    document.getElementById('qlikTableCard').style.display = 'none';
+    document.getElementById('qlikResultsCard').style.display = 'none';
+    const dz = document.getElementById('qlikDropZone');
+    dz.innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <p style="font-size:0.9rem;font-weight:600;margin-bottom:4px">Dra och släpp Excel-fil här eller klicka för att välja</p>
+      <p style="font-size:0.78rem">Stöder .xlsx och .xls — Qlikview exportformat</p>
+      <input type="file" id="qlikFileInput" accept=".xlsx,.xls" style="display:none" onchange="qlikHandleFile(this.files[0])">`;
+    dz.onclick = () => document.getElementById('qlikFileInput').click();
+  }
+
+  // ── E-post via Graph ──────────────────────────────────────────────────────
+  function openEmailDialog() {
+    const okRows = results.filter(r => r.lookupStatus === 'ok');
+    if (!okRows.length) { alert('Inga lyckade slagningar att skicka.'); return; }
+    document.getElementById('emailRowCount').textContent = okRows.length;
+    document.getElementById('emailTo').value = '';
+    document.getElementById('emailSubject').value = `Apple GSX – ${okRows.length} enhet${okRows.length!==1?'er':''}`;
+    document.getElementById('emailStatus').innerHTML = '';
+    document.getElementById('emailSendBtn').disabled = false;
+    document.getElementById('emailSendBtn').textContent = 'Skicka';
+    document.getElementById('emailOverlay').style.display = 'block';
+    setTimeout(() => document.getElementById('emailTo').focus(), 80);
+  }
+
+  function closeEmailDialog() {
+    document.getElementById('emailOverlay').style.display = 'none';
+  }
+
+  async function sendEmail() {
+    const to = document.getElementById('emailTo').value.trim();
+    if (!to) { document.getElementById('emailTo').focus(); return; }
+    const subject = document.getElementById('emailSubject').value.trim() || undefined;
+    const rows = results.filter(r => r.lookupStatus === 'ok').map(r => {
+      const obj = {};
+      Object.keys(r).filter(k => !k.startsWith('_')).forEach(k => { obj[k] = r[k]; });
+      return obj;
+    });
+    const btn = document.getElementById('emailSendBtn');
+    const statusEl = document.getElementById('emailStatus');
+    btn.disabled = true; btn.textContent = '⏳ Skickar…';
+    statusEl.innerHTML = '';
+    try {
+      const res = await fetch('/api/gsx/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to, subject, rows }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        statusEl.innerHTML = `<div style="color:#dc2626;font-size:0.82rem">⚠️ ${data.error || 'Okänt fel'}</div>`;
+        btn.disabled = false; btn.textContent = 'Skicka';
+        return;
+      }
+      statusEl.innerHTML = `<div style="color:#15803d;font-size:0.82rem">✓ Skickat till ${to}</div>`;
+      btn.textContent = '✓ Skickat';
+      setTimeout(closeEmailDialog, 1800);
+    } catch(e) {
+      statusEl.innerHTML = `<div style="color:#dc2626;font-size:0.82rem">⚠️ ${e.message}</div>`;
+      btn.disabled = false; btn.textContent = 'Skicka';
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEmailDialog(); });
+</script>
+<script src="/shared.js"></script>
+</body>
+</html>
